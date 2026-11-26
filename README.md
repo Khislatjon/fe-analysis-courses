@@ -11,6 +11,8 @@ Each lesson has an explainer character, Elle, interactive labs that run small FE
 
 ## Open the courses
 
+Online: https://khislatjon.github.io/fe-analysis-courses/
+
 Offline: open `START HERE.html` in a web browser. Everything works offline, apart from the web fonts.
 
 ## Rebuild after editing
