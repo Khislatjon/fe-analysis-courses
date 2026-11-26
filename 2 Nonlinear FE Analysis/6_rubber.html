@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rubber and Soft Tissue</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column like a storybook, with big hands-on labs. Elle the element speaks in plain words, and the In real software and Try it in Python boxes keep it honest. */
+:root { --bg: #eef5ff; --panel: #ffffff; --fg: #1d2b4a; --muted: #55638a; --line: #cfdcf2; --sun: #e0a100; --sunbg: #fff3cf; --coral: #e4553c; --mint: #12966f; --blue: #2f6fe0; --soft: #e2ecff; --mintbg: #dbf4ea; --term: #111827; --termfg: #e7ecf5;
+  --head: "Baloo 2", "Trebuchet MS", sans-serif; --text: "Nunito", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #131b2e; --panel: #1b2640; --fg: #e9efff; --muted: #a7b5d6; --line: #30405f; --sun: #ffc94d; --sunbg: #3a3218; --coral: #ff8a70; --mint: #54d4ac; --blue: #8db4ff; --soft: #24324f; --mintbg: #173a33; --term: #0b1120; --termfg: #e7ecf5; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #131b2e; --panel: #1b2640; --fg: #e9efff; --muted: #a7b5d6; --line: #30405f; --sun: #ffc94d; --sunbg: #3a3218; --coral: #ff8a70; --mint: #54d4ac; --blue: #8db4ff; --soft: #24324f; --mintbg: #173a33; --term: #0b1120; --termfg: #e7ecf5; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--text); font-size: 17px; line-height: 1.6; }
+main { max-width: 820px; margin: 0 auto; padding-block: 22px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 30px; }
+main > *, section > *, .lab > *, .row > * { min-width: 0; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14.5px; }
+.top a, .next a { color: var(--blue); font-weight: 700; text-decoration: none; }
+.top a:hover, .next a:hover { text-decoration: underline; }
+header { display: grid; gap: 8px; }
+.ep { font-family: var(--mono); font-size: 13px; color: var(--coral); font-weight: 500; }
+h1 { font-family: var(--head); font-weight: 700; font-size: clamp(34px, 7vw, 50px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--head); font-weight: 700; font-size: 28px; line-height: 1.15; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--head); font-weight: 600; font-size: 20px; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 20px; color: var(--muted); }
+section { display: grid; gap: 14px; }
+.vox { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: start; }
+.vox svg { width: 74px; height: 74px; }
+.say { background: var(--sunbg); border-radius: 14px; padding: 12px 15px; position: relative; }
+.say::before { content: ""; position: absolute; left: -8px; top: 22px; width: 16px; height: 16px; background: var(--sunbg); transform: rotate(45deg); }
+.say .who { font-family: var(--head); font-weight: 700; color: var(--sun); display: block; font-size: 15px; }
+.real { background: var(--soft); border-radius: 10px; padding: 12px 15px; font-size: 15.5px; display: grid; gap: 6px; }
+.real .t { font-family: var(--mono); font-size: 12.5px; color: var(--blue); font-weight: 500; }
+.lab { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 15px; display: grid; gap: 12px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+canvas { display: block; width: 100%; border-radius: 6px; }
+canvas.px { image-rendering: pixelated; background: #000; touch-action: none; }
+video { width: 100%; border-radius: 10px; background: #000; display: block; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font: inherit; font-weight: 700; font-size: 15px; color: var(--fg); background: var(--soft); border: 2px solid var(--line); border-radius: 10px; padding: 7px 13px; cursor: pointer; }
+button:hover { border-color: var(--blue); }
+button[aria-pressed="true"], button.go { background: var(--blue); color: var(--panel); border-color: var(--blue); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+label.s { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 62px; gap: 10px; align-items: center; font-size: 15px; }
+label.s output { font-family: var(--mono); font-size: 14px; text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--blue); }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+.num { background: var(--soft); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; color: var(--muted); }
+.num span { display: block; font-family: var(--mono); font-size: 18px; color: var(--fg); font-weight: 500; }
+.f { font-family: var(--mono); font-size: 14.5px; overflow-x: auto; background: var(--soft); padding: 9px 12px; border-radius: 8px; white-space: nowrap; }
+code { font-family: var(--mono); font-size: 0.88em; }
+.wrap { overflow-x: auto; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+thead th { font-size: 13.5px; color: var(--muted); }
+td.n, th.n { text-align: right; font-family: var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.good { color: var(--mint); font-weight: 800; } .bad { color: var(--coral); font-weight: 800; }
+.msg { font-family: var(--head); font-size: 19px; color: var(--mint); min-height: 1.6em; }
+.next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; border-top: 2px solid var(--line); padding-top: 14px; }
+ul.keys { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 68ch; }
+.quiz { display: grid; gap: 8px; }
+.quiz button { text-align: left; font-weight: 600; }
+.quiz button.right { background: var(--mint); color: var(--panel); border-color: var(--mint); } .quiz button.wrong { background: var(--coral); color: var(--panel); border-color: var(--coral); }
+.map { display: grid; gap: 12px; }
+.stop { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; text-decoration: none; color: var(--fg); }
+.stop:hover { border-color: var(--blue); }
+.stop .d { font-family: var(--head); font-weight: 700; font-size: 25px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--sunbg); color: var(--sun); }
+.stop b { font-family: var(--head); font-size: 20px; display: block; line-height: 1.2; } .stop span.m { font-size: 15px; color: var(--muted); } .stop .t { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+@media (max-width: 520px) { label.s { grid-template-columns: minmax(0, 1fr) 62px; } label.s input { grid-column: 1 / -1; grid-row: 2; } .stop { grid-template-columns: 46px minmax(0, 1fr); } .stop .t { display: none; } }
+.term { background: var(--term); color: var(--termfg); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 14px; line-height: 1.7; overflow-x: auto; white-space: pre; }
+.term .p { color: #6ee7b7; } .term .fl { color: #ffd166; font-weight: 500; } .term .v { color: #8db4ff; } .term .c { color: #94a3b8; } .term .e { color: #fca5a5; }
+.tok { cursor: pointer; border-radius: 4px; padding: 1px 3px; background: rgba(255, 255, 255, .08); border: 0; font: inherit; color: inherit; }
+.tok:hover, .tok.on { background: #ffd166; color: #111827; }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pick .l { font-size: 15px; min-width: 110px; font-weight: 700; }
+.note { font-size: 14.5px; color: var(--muted); }
+select { font: inherit; color: var(--fg); background: var(--soft); border: 2px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+
+/* Added for the FE courses */
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; } [hidden] { display: none !important; }
+.say.e { background: var(--mintbg); } .say.e::before { background: var(--mintbg); } .say.e .who { color: var(--mint); }
+.py { display: grid; gap: 0; border-radius: 10px; overflow: hidden; }
+.py .tt { background: var(--soft); color: var(--blue); font-family: var(--mono); font-size: 12.5px; padding: 8px 14px; font-weight: 500; }
+.py pre { margin: 0; background: var(--term); color: var(--termfg); font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 12px 14px; overflow-x: auto; }
+.py .out { background: var(--soft); font-family: var(--mono); font-size: 13.5px; padding: 9px 14px; white-space: pre; overflow-x: auto; }
+.py .out::before { content: "Output"; display: block; font-family: var(--text); font-size: 12px; color: var(--muted); font-weight: 700; }
+.mat { border-collapse: separate; border-spacing: 3px; width: auto; font-family: var(--mono); font-size: 14px; }
+.mat td { min-width: 52px; text-align: center; padding: 6px 4px; border: 0; background: var(--soft); border-radius: 6px; font-variant-numeric: tabular-nums; }
+.mat td.z { color: var(--muted); opacity: .55; } .mat td.hit { background: var(--sun); color: var(--term); font-weight: 700; } .mat td.gone { text-decoration: line-through; opacity: .35; }
+.mat th { font-size: 12px; color: var(--muted); font-weight: 600; padding: 0 4px; border: 0; }
+.sorter { display: grid; gap: 10px; }
+.sorter .card { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
+.sorter .card.ok { border-color: var(--mint); } .sorter .card.no { border-color: var(--coral); }
+.sorter .card p { font-weight: 700; } .sorter .why { font-size: 14.5px; color: var(--muted); }
+canvas.drag { touch-action: none; cursor: grab; }
+.key { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; color: var(--muted); align-items: center; }
+.key i { display: inline-block; width: 120px; height: 10px; border-radius: 3px; vertical-align: middle; margin: 0 6px; }
+/* Home page course cards. Cards stretch to the same height, and margin-top: auto pins each Start button to the bottom. */
+.courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.courses > * { min-width: 0; }
+.course { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.course .num { background: none; padding: 0; font-family: var(--head); font-size: 15px; color: var(--coral); font-weight: 700; }
+.course h2 { font-size: 30px; }
+.course ol { margin: 0; padding-left: 22px; display: grid; gap: 3px; font-size: 15.5px; color: var(--muted); }
+.course .facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.course .facts span { background: var(--soft); border-radius: 999px; padding: 3px 11px; font-size: 13.5px; font-weight: 700; }
+a.start { display: inline-block; align-self: flex-start; margin-top: auto; background: var(--blue); color: var(--panel); text-decoration: none; font-weight: 800; border-radius: 12px; padding: 10px 18px; font-size: 17px; }
+a.start:hover { filter: brightness(1.08); }
+a.start:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><span><a href="START%20HERE.html">&larr; Course map</a> &middot; <a href="../START%20HERE.html">All courses</a></span><span>Lesson 6 of 8</span></nav>
+<header>
+  <div class="ep">Lesson 6</div>
+  <h1>Rubber and Soft Tissue</h1>
+  <p class="lede">Some materials stretch a lot and spring all the way back. FE describes them with a single energy formula.</p>
+</header>
+<section>
+  <h2>Stress from an energy</h2>
+  <div class="vox"><svg viewBox="0 0 74 74" aria-hidden="true"><path d="M12 18 60 10 66 58 8 62Z" fill="#7fd8b8" stroke="#1d7a5c" stroke-width="3" stroke-linejoin="round"/><path d="M12 18 66 58M60 10 8 62" stroke="#1d7a5c" stroke-width="1.2" stroke-dasharray="3 4" opacity=".45"/><circle cx="12" cy="18" r="5" fill="#1d2b4a"/><circle cx="60" cy="10" r="5" fill="#1d2b4a"/><circle cx="66" cy="58" r="5" fill="#1d2b4a"/><circle cx="8" cy="62" r="5" fill="#1d2b4a"/><circle cx="28" cy="32" r="6" fill="#fff"/><circle cx="45" cy="30" r="6" fill="#fff"/><circle cx="29" cy="33" r="2.8" fill="#1d2b4a"/><circle cx="46" cy="31" r="2.8" fill="#1d2b4a"/><path d="M27 45q10 7 20 -1" fill="none" stroke="#1d2b4a" stroke-width="2.6" stroke-linecap="round"/></svg><div class="say e"><span class="who">Elle says</span>A rubber band stores energy when you stretch it, and gives all of it back when you let go. So instead of writing a stress&ndash;strain rule, we write how much energy is stored for each shape. The stress is simply how fast that energy changes as you stretch. Materials described this way are called <b>hyperelastic</b>.</div></div>
+  <p>The simplest hyperelastic model is <b>neo-Hookean</b>. For a rubber that keeps its volume, stretched by a factor &lambda; along one direction, the stored energy per unit volume is:</p>
+  <div class="f">W = &mu;/2 &middot; (&lambda;&sup2; + 2/&lambda; &minus; 3) &nbsp;&nbsp;&nbsp; so &nbsp;&nbsp; stress = dW/d&lambda; = &mu; (&lambda; &minus; 1/&lambda;&sup2;)</div>
+  <p>Here &mu; is the shear modulus, and &lambda; = 1 means unstretched. This stress is the force divided by the original area, called the <b>nominal</b> stress. For small stretches, the model matches Hooke's law with E = 3&mu;.</p>
+</section>
+<section>
+  <h2>Your turn: stretch and squash</h2>
+  <p>A made-up rubber with &mu; = 0.4 MPa, so its small-strain Young's modulus is 1.2 MPa. Compare the neo-Hookean model with plain Hooke's law.</p>
+  <div class="lab">
+    <label class="s" for="la">Stretch &lambda; <input id="la" type="range" min="0.3" max="3" step="0.01" value="2"><output id="lao"></output></label>
+    <div class="row">
+      <div class="tile"><canvas id="bk" role="img" aria-label="The rubber block, stretched or squashed, keeping its volume"></canvas>The block keeps its volume, so it gets thinner as it stretches</div>
+      <div class="tile"><canvas id="pc" role="img" aria-label="Nominal stress against stretch for both models"></canvas>Nominal stress (MPa) against stretch</div>
+    </div>
+    <div class="nums"><div class="num">Neo-Hookean stress<span id="n1"></span></div><div class="num">Hooke's law stress<span id="n2"></span></div><div class="num">Stored energy<span id="n3"></span></div><div class="num">Width of the block<span id="n4"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <div class="vox"><svg viewBox="0 0 74 74" aria-hidden="true"><path d="M12 18 60 10 66 58 8 62Z" fill="#7fd8b8" stroke="#1d7a5c" stroke-width="3" stroke-linejoin="round"/><path d="M12 18 66 58M60 10 8 62" stroke="#1d7a5c" stroke-width="1.2" stroke-dasharray="3 4" opacity=".45"/><circle cx="12" cy="18" r="5" fill="#1d2b4a"/><circle cx="60" cy="10" r="5" fill="#1d2b4a"/><circle cx="66" cy="58" r="5" fill="#1d2b4a"/><circle cx="8" cy="62" r="5" fill="#1d2b4a"/><circle cx="28" cy="32" r="6" fill="#fff"/><circle cx="45" cy="30" r="6" fill="#fff"/><circle cx="29" cy="33" r="2.8" fill="#1d2b4a"/><circle cx="46" cy="31" r="2.8" fill="#1d2b4a"/><path d="M27 45q10 7 20 -1" fill="none" stroke="#1d2b4a" stroke-width="2.6" stroke-linecap="round"/></svg><div class="say e"><span class="who">Elle says</span>Near &lambda; = 1, the two curves agree. Stretch to 2 and Hooke's law says 1.2 MPa, but neo-Hookean says 0.70 MPa. Squash to half height and Hooke's law says &minus;0.6 MPa, while neo-Hookean says &minus;1.4 MPa. Now drag towards 0.3. Hooke's law claims you could squash the block flat with just &minus;1.2 MPa. Neo-Hookean shows the stress shooting off towards minus infinity, which is what a real material does.</div></div>
+</section>
+<section>
+  <h2>What an FE program needs from the energy</h2>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Needed</th><th scope="col">From the energy</th><th scope="col">Used for</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Stress</th><td>First derivative of W</td><td>The internal forces and the residual R</td></tr>
+      <tr><th scope="row">Material tangent</th><td>Second derivative of W</td><td>The tangent stiffness K<sub>t</sub> for Newton</td></tr>
+    </tbody>
+  </table></div>
+  <p>Both are evaluated at every Gauss point, in every Newton iteration. Other hyperelastic models just use different energy formulas: Mooney&ndash;Rivlin and Ogden for rubbers, and fibre-reinforced models, such as Holzapfel&ndash;Gasser&ndash;Ogden, for tissues like arteries where collagen fibres stiffen as they straighten.</p>
+  <div class="vox"><svg viewBox="0 0 74 74" aria-hidden="true"><path d="M12 18 60 10 66 58 8 62Z" fill="#7fd8b8" stroke="#1d7a5c" stroke-width="3" stroke-linejoin="round"/><path d="M12 18 66 58M60 10 8 62" stroke="#1d7a5c" stroke-width="1.2" stroke-dasharray="3 4" opacity=".45"/><circle cx="12" cy="18" r="5" fill="#1d2b4a"/><circle cx="60" cy="10" r="5" fill="#1d2b4a"/><circle cx="66" cy="58" r="5" fill="#1d2b4a"/><circle cx="8" cy="62" r="5" fill="#1d2b4a"/><circle cx="28" cy="32" r="6" fill="#fff"/><circle cx="45" cy="30" r="6" fill="#fff"/><circle cx="29" cy="33" r="2.8" fill="#1d2b4a"/><circle cx="46" cy="31" r="2.8" fill="#1d2b4a"/><path d="M27 45q10 7 20 -1" fill="none" stroke="#1d2b4a" stroke-width="2.6" stroke-linecap="round"/></svg><div class="say e"><span class="who">Elle says</span>Rubber and many soft tissues barely change volume. Ordinary elements struggle with that: forcing every element to keep its volume exactly can make the mesh far too stiff, called <b>volumetric locking</b>. It's the same kind of problem as shear locking in the linear course.</div></div>
+  <div class="real"><div class="t">In real software &middot; nearly incompressible materials</div><div>Codes handle this with mixed or hybrid elements, which carry the pressure as an extra unknown. In Abaqus these have an H in their name, such as C3D8H. Material models are usually fitted to test data. Most codes can fit the constants of a chosen energy formula to uniaxial, biaxial or shear test curves, and it's worth checking the fit beyond the range of strains you tested.</div></div>
+</section>
+<div class="py"><div class="tt">Try it in Python &middot; stress is the slope of the energy</div><pre>mu = 1.0
+W = lambda lam: mu / 2 * (lam**2 + 2 / lam - 3)     # neo-Hookean, uniaxial
+lam, d = 2.0, 1e-6
+print(&quot;dW/dlam :&quot;, round((W(lam + d) - W(lam - d)) / (2 * d), 6))
+print(&quot;formula :&quot;, mu * (lam - lam**-2))</pre><div class="out">dW/dlam : 1.75
+formula : 1.75</div></div>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li><b>Hyperelastic</b> materials are defined by a stored energy W. Stress is its first derivative.</li>
+    <li><b>Neo-Hookean</b> is the simplest. It matches Hooke's law for small stretches, but not for big ones.</li>
+    <li>Newton needs the second derivative of W as the material tangent.</li>
+    <li>Nearly incompressible materials need hybrid elements to avoid volumetric locking.</li>
+  </ul>
+</section>
+
+
+<nav class="next"><a href="5_snapping_arch.html">&larr; The Snapping Arch</a><a href="7_bone_yields.html">Next: When Bone Yields &rarr;</a></nav>
+</main>
+<script>
+// Shared engine for the FE courses. Small, readable versions of the textbook methods.
+// Every lab calls these functions live, and checks/test_fe.js compares them with an independent Python version.
+
+// ---------- Dense linear algebra, for the small labs ----------
+// Gaussian elimination with partial pivoting. A pivot below 1e-10 of the largest entry counts as singular.
+function solveDense(A, b) {
+  var n = b.length, M = A.map(function (r, i) { return r.slice().concat([b[i]]); }), big = 0, i, j, k;
+  for (i = 0; i < n; i++) for (j = 0; j < n; j++) big = Math.max(big, Math.abs(A[i][j]));
+  for (k = 0; k < n; k++) {
+    var p = k;
+    for (i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i;
+    if (Math.abs(M[p][k]) <= 1e-10 * big) return { ok: false, x: null };
+    var t = M[k]; M[k] = M[p]; M[p] = t;
+    for (i = k + 1; i < n; i++) { var f = M[i][k] / M[k][k]; if (f) for (j = k; j <= n; j++) M[i][j] -= f * M[k][j]; }
+  }
+  var x = new Array(n).fill(0);
+  for (i = n - 1; i >= 0; i--) { var s = M[i][n]; for (j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; }
+  return { ok: true, x: x };
+}
+// Eigenvalues and eigenvectors of a small symmetric matrix by Jacobi rotations, sorted from smallest.
+function eigSym(A) {
+  var n = A.length, a = A.map(function (r) { return r.slice(); }), v = [], i, j, k, it;
+  for (i = 0; i < n; i++) { v.push(new Array(n).fill(0)); v[i][i] = 1; }
+  for (it = 0; it < 100; it++) {
+    var off = 0; for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) off += a[i][j] * a[i][j];
+    if (off < 1e-24) break;
+    for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) {
+      if (Math.abs(a[p][q]) < 1e-300) continue;
+      var th = (a[q][q] - a[p][p]) / (2 * a[p][q]), t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (k = 0; k < n; k++) { var akp = a[k][p], akq = a[k][q]; a[k][p] = c * akp - s * akq; a[k][q] = s * akp + c * akq; }
+      for (k = 0; k < n; k++) { var apk = a[p][k], aqk = a[q][k]; a[p][k] = c * apk - s * aqk; a[q][k] = s * apk + c * aqk; }
+      for (k = 0; k < n; k++) { var vkp = v[k][p], vkq = v[k][q]; v[k][p] = c * vkp - s * vkq; v[k][q] = s * vkp + c * vkq; }
+    }
+  }
+  var idx = []; for (i = 0; i < n; i++) idx.push(i);
+  idx.sort(function (x, y) { return a[x][x] - a[y][y]; });
+  return { values: idx.map(function (i) { return a[i][i]; }), vectors: idx.map(function (i) { return v.map(function (r) { return r[i]; }); }) };
+}
+
+// ---------- 1D bars ----------
+// A bar fixed at x = 0 and split into n equal linear elements.
+// EA(x) is the axial stiffness, q(x) the load per length, F a point load at the free end.
+// The element stiffness uses the average EA, which is exact when EA varies linearly.
+function bar1D(n, L, EA, q, F) {
+  var h = L / n, K = [], f = new Array(n).fill(0), g = [-1 / Math.sqrt(3), 1 / Math.sqrt(3)], e, i, j;
+  for (i = 0; i < n; i++) K.push(new Array(n).fill(0));
+  for (e = 0; e < n; e++) {
+    var x0 = e * h, k = (EA(x0) + EA(x0 + h)) / 2 / h, fe = [0, 0];
+    g.forEach(function (s) { var x = x0 + (s + 1) / 2 * h, N2 = (s + 1) / 2; fe[0] += q(x) * (1 - N2) * h / 2; fe[1] += q(x) * N2 * h / 2; });
+    var d = [e - 1, e];  // unknowns are nodes 1..n, stored at 0..n-1. Node 0 is fixed.
+    for (i = 0; i < 2; i++) { if (d[i] < 0) continue; f[d[i]] += fe[i]; for (j = 0; j < 2; j++) if (d[j] >= 0) K[d[i]][d[j]] += (i === j ? 1 : -1) * k; }
+  }
+  f[n - 1] += F;
+  var s = solveDense(K, f);
+  return [0].concat(s.x);
+}
+
+// ---------- The 4-node quadrilateral (Q4) in plane stress ----------
+var G2 = [-1 / Math.sqrt(3), 1 / Math.sqrt(3)];
+function Dmat(E, nu) { var c = E / (1 - nu * nu); return [[c, c * nu, 0], [c * nu, c, 0], [0, 0, c * (1 - nu) / 2]]; }
+function q4N(xi, eta) {
+  return { N: [(1 - xi) * (1 - eta) / 4, (1 + xi) * (1 - eta) / 4, (1 + xi) * (1 + eta) / 4, (1 - xi) * (1 + eta) / 4],
+    dxi: [-(1 - eta) / 4, (1 - eta) / 4, (1 + eta) / 4, -(1 + eta) / 4], deta: [-(1 - xi) / 4, -(1 + xi) / 4, (1 + xi) / 4, (1 - xi) / 4] };
+}
+// B links the 8 nodal displacements to the 3 strains (exx, eyy, gxy) at one point.
+function q4B(xy, xi, eta) {
+  var s = q4N(xi, eta), J = [[0, 0], [0, 0]], a;
+  for (a = 0; a < 4; a++) { J[0][0] += s.dxi[a] * xy[a][0]; J[0][1] += s.dxi[a] * xy[a][1]; J[1][0] += s.deta[a] * xy[a][0]; J[1][1] += s.deta[a] * xy[a][1]; }
+  var det = J[0][0] * J[1][1] - J[0][1] * J[1][0], B = [new Array(8).fill(0), new Array(8).fill(0), new Array(8).fill(0)];
+  for (a = 0; a < 4; a++) {
+    var dx = (J[1][1] * s.dxi[a] - J[0][1] * s.deta[a]) / det, dy = (-J[1][0] * s.dxi[a] + J[0][0] * s.deta[a]) / det;
+    B[0][2 * a] = dx; B[1][2 * a + 1] = dy; B[2][2 * a] = dy; B[2][2 * a + 1] = dx;
+  }
+  return { B: B, det: det, N: s.N };
+}
+function addBtDB(K, B, D, w) {
+  for (var i = 0; i < 8; i++) for (var j = 0; j < 8; j++) {
+    var s = 0; for (var p = 0; p < 3; p++) { if (!B[p][i]) continue; for (var q = 0; q < 3; q++) s += B[p][i] * D[p][q] * B[q][j]; }
+    K[i][j] += s * w;
+  }
+}
+// rule: "full" uses 2 x 2 Gauss points, "reduced" uses 1 point, "selective" uses 2 x 2 for stretching and 1 point for shear.
+function q4K(xy, E, nu, rule) {
+  var D = Dmat(E, nu), K = [], i;
+  for (i = 0; i < 8; i++) K.push(new Array(8).fill(0));
+  var Dn = [[D[0][0], D[0][1], 0], [D[1][0], D[1][1], 0], [0, 0, 0]], Ds = [[0, 0, 0], [0, 0, 0], [0, 0, D[2][2]]];
+  if (rule === "reduced") { var b0 = q4B(xy, 0, 0); addBtDB(K, b0.B, D, 4 * b0.det); return K; }
+  G2.forEach(function (xi) { G2.forEach(function (eta) { var b = q4B(xy, xi, eta); addBtDB(K, b.B, rule === "selective" ? Dn : D, b.det); }); });
+  if (rule === "selective") { var c = q4B(xy, 0, 0); addBtDB(K, c.B, Ds, 4 * c.det); }
+  return K;
+}
+
+// ---------- Structured grids of identical rectangular Q4 elements ----------
+// act(i, j) gives each element a stiffness factor: 0 means empty. Used for beams, brackets and bone images.
+function Grid(nx, ny, dx, dy, act, E, nu, rule) {
+  this.nx = nx; this.ny = ny; this.dx = dx; this.dy = dy; this.E = E; this.nu = nu;
+  this.Ke = q4K([[0, 0], [dx, 0], [dx, dy], [0, dy]], E, nu, rule || "full");
+  this.colMajor = nx >= ny;  // number nodes across the short side first, so the matrix stays narrow
+  this.elems = [];
+  for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) { var s = act(i, j); if (s > 0) this.elems.push([i, j, s]); }
+  this.used = new Uint8Array((nx + 1) * (ny + 1));
+  var self = this;
+  this.elems.forEach(function (e) { self.nodesOf(e).forEach(function (n) { self.used[n] = 1; }); });
+}
+Grid.prototype.node = function (i, j) { return this.colMajor ? i * (this.ny + 1) + j : j * (this.nx + 1) + i; };
+Grid.prototype.xy = function (n) { var i, j; if (this.colMajor) { i = Math.floor(n / (this.ny + 1)); j = n % (this.ny + 1); } else { j = Math.floor(n / (this.nx + 1)); i = n % (this.nx + 1); } return [i * this.dx, j * this.dy, i, j]; };
+Grid.prototype.nodesOf = function (e) { var i = e[0], j = e[1]; return [this.node(i, j), this.node(i + 1, j), this.node(i + 1, j + 1), this.node(i, j + 1)]; };
+Grid.prototype.dofsOf = function (e) { var d = []; this.nodesOf(e).forEach(function (n) { d.push(2 * n, 2 * n + 1); }); return d; };
+// fixed and loads are objects {dof: value}. Returns {ok, u, reactions}. Uses a banded Cholesky solve.
+Grid.prototype.solve = function (fixed, loads) {
+  var nd = 2 * (this.nx + 1) * (this.ny + 1), map = new Int32Array(nd).fill(-1), N = 0, d, self = this;
+  for (d = 0; d < nd; d++) if (this.used[d >> 1] && !(d in fixed)) map[d] = N++;
+  var bw = 0;
+  this.elems.forEach(function (e) { var ds = self.dofsOf(e).map(function (x) { return map[x]; }).filter(function (x) { return x >= 0; }); if (ds.length) bw = Math.max(bw, Math.max.apply(null, ds) - Math.min.apply(null, ds)); });
+  var W = bw + 1, A = new Float64Array(N * W), rhs = new Float64Array(N), Ke = this.Ke;
+  for (d in loads) if (map[d] >= 0) rhs[map[d]] += loads[d];
+  this.elems.forEach(function (e) {
+    var ds = self.dofsOf(e), s = e[2];
+    for (var a = 0; a < 8; a++) {
+      var ra = map[ds[a]]; if (ra < 0) continue;
+      for (var b = 0; b < 8; b++) {
+        var rb = map[ds[b]];
+        if (rb < 0) { if (ds[b] in fixed) rhs[ra] -= s * Ke[a][b] * fixed[ds[b]]; }
+        else if (ra >= rb) A[ra * W + (ra - rb)] += s * Ke[a][b];
+      }
+    }
+  });
+  var dmax = 0, i, j, k;
+  for (i = 0; i < N; i++) dmax = Math.max(dmax, A[i * W]);
+  for (i = 0; i < N; i++) {
+    for (j = Math.max(0, i - bw); j <= i; j++) {
+      var sum = A[i * W + (i - j)], k0 = Math.max(0, i - bw);
+      for (k = k0; k < j; k++) sum -= A[i * W + (i - k)] * A[j * W + (j - k)];
+      if (i === j) { if (sum <= 1e-9 * dmax) return { ok: false }; A[i * W] = Math.sqrt(sum); }
+      else A[i * W + (i - j)] = sum / A[j * W];
+    }
+  }
+  var y = new Float64Array(N);
+  for (i = 0; i < N; i++) { var s1 = rhs[i]; for (k = Math.max(0, i - bw); k < i; k++) s1 -= A[i * W + (i - k)] * y[k]; y[i] = s1 / A[i * W]; }
+  for (i = N - 1; i >= 0; i--) { var s2 = y[i]; for (k = i + 1; k <= Math.min(N - 1, i + bw); k++) s2 -= A[k * W + (k - i)] * y[k]; y[i] = s2 / A[i * W]; }
+  var u = new Float64Array(nd);
+  for (d = 0; d < nd; d++) u[d] = map[d] >= 0 ? y[map[d]] : (d in fixed ? fixed[d] : 0);
+  return { ok: true, u: u, n: N, band: W, reactions: this.mul(u) };
+};
+// K times u, one element at a time. Real micro-FE solvers work like this and never store the big matrix.
+Grid.prototype.mul = function (u) {
+  var r = new Float64Array(u.length), Ke = this.Ke, self = this;
+  this.elems.forEach(function (e) {
+    var ds = self.dofsOf(e), s = e[2];
+    for (var a = 0; a < 8; a++) { var t = 0; for (var b = 0; b < 8; b++) t += Ke[a][b] * u[ds[b]]; r[ds[a]] += s * t; }
+  });
+  return r;
+};
+// Conjugate gradients with a Jacobi preconditioner, matrix free. Returns the residual history too.
+Grid.prototype.pcg = function (fixed, loads, tol, maxit) {
+  var nd = 2 * (this.nx + 1) * (this.ny + 1), free = new Uint8Array(nd), dg = new Float64Array(nd), Ke = this.Ke, self = this, d;
+  for (d = 0; d < nd; d++) free[d] = this.used[d >> 1] && !(d in fixed) ? 1 : 0;
+  this.elems.forEach(function (e) { self.dofsOf(e).forEach(function (x, a) { dg[x] += e[2] * Ke[a][a]; }); });
+  var u = new Float64Array(nd); for (d in fixed) u[d] = fixed[d];
+  var r = this.mul(u); for (d = 0; d < nd; d++) r[d] = free[d] ? (loads[d] || 0) - r[d] : 0;
+  var z = new Float64Array(nd), p = new Float64Array(nd), rz = 0, r0 = 0, hist = [];
+  for (d = 0; d < nd; d++) { z[d] = free[d] ? r[d] / dg[d] : 0; p[d] = z[d]; rz += r[d] * z[d]; r0 += r[d] * r[d]; }
+  r0 = Math.sqrt(r0); hist.push(1);
+  for (var it = 1; it <= (maxit || 5000); it++) {
+    var q = this.mul(p), pq = 0; for (d = 0; d < nd; d++) { if (!free[d]) q[d] = 0; pq += p[d] * q[d]; }
+    var al = rz / pq, rr = 0, rz2 = 0;
+    for (d = 0; d < nd; d++) { u[d] += al * p[d]; r[d] -= al * q[d]; rr += r[d] * r[d]; }
+    hist.push(Math.sqrt(rr) / r0);
+    if (Math.sqrt(rr) / r0 < (tol || 1e-8)) return { ok: true, u: u, iters: it, hist: hist };
+    for (d = 0; d < nd; d++) { z[d] = free[d] ? r[d] / dg[d] : 0; rz2 += r[d] * z[d]; }
+    var be = rz2 / rz; rz = rz2;
+    for (d = 0; d < nd; d++) p[d] = z[d] + be * p[d];
+  }
+  return { ok: false, u: u, iters: maxit, hist: hist };
+};
+// Stress at the element centre: [sxx, syy, sxy, von Mises, strain energy density].
+Grid.prototype.stress = function (u, e) {
+  var b = q4B([[0, 0], [this.dx, 0], [this.dx, this.dy], [0, this.dy]], 0, 0).B, ds = this.dofsOf(e), eps = [0, 0, 0], D = Dmat(this.E * e[2], this.nu), sig = [0, 0, 0], p, q;
+  for (p = 0; p < 3; p++) for (q = 0; q < 8; q++) eps[p] += b[p][q] * u[ds[q]];
+  for (p = 0; p < 3; p++) for (q = 0; q < 3; q++) sig[p] += D[p][q] * eps[q];
+  var vm = Math.sqrt(sig[0] * sig[0] - sig[0] * sig[1] + sig[1] * sig[1] + 3 * sig[2] * sig[2]);
+  return [sig[0], sig[1], sig[2], vm, (sig[0] * eps[0] + sig[1] * eps[1] + sig[2] * eps[2]) / 2];
+};
+
+// Von Mises stress at any point (x, y), found from the element that contains it.
+Grid.prototype.stressAt = function (u, x, y) {
+  var i = Math.min(this.nx - 1, Math.floor(x / this.dx)), j = Math.min(this.ny - 1, Math.floor(y / this.dy)), e = null;
+  for (var k = 0; k < this.elems.length; k++) if (this.elems[k][0] === i && this.elems[k][1] === j) e = this.elems[k];
+  if (!e) return NaN;
+  var xi = 2 * (x / this.dx - i) - 1, eta = 2 * (y / this.dy - j) - 1, b = q4B([[0, 0], [this.dx, 0], [this.dx, this.dy], [0, this.dy]], xi, eta).B, ds = this.dofsOf(e), eps = [0, 0, 0], D = Dmat(this.E * e[2], this.nu), s = [0, 0, 0], p, q;
+  for (p = 0; p < 3; p++) for (q = 0; q < 8; q++) eps[p] += b[p][q] * u[ds[q]];
+  for (p = 0; p < 3; p++) for (q = 0; q < 3; q++) s[p] += D[p][q] * eps[q];
+  return Math.sqrt(s[0] * s[0] - s[0] * s[1] + s[1] * s[1] + 3 * s[2] * s[2]);
+};
+
+// ---------- A made-up 2D slice of trabecular bone ----------
+// The struts are the walls between random cells (a Voronoi pattern), which always form one connected network.
+// Each pixel stores its distance to the nearest wall and which wall that is, so walls can be thinned or removed.
+function boneField(n, seed) {
+  var s = seed || 11, rnd = function () { s = (s * 16807) % 2147483647; return s / 2147483647; }, pts = [], sx = 11, sy = 13, i, j, x, y;
+  for (j = -1; j * sy < n + sy; j++) for (i = -1; i * sx < n + sx; i++) pts.push([(i + .2 + .6 * rnd()) * sx, (j + .2 + .6 * rnd()) * sy]);
+  var dist = new Float64Array(n * n), wall = new Int32Array(n * n);
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+    var px = x + .5, py = y + .5, b1 = -1, b2 = -1, d1 = 1e9, d2 = 1e9;
+    for (i = 0; i < pts.length; i++) { var dx = pts[i][0] - px, dy = pts[i][1] - py, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; b2 = b1; d1 = d; b1 = i; } else if (d < d2) { d2 = d; b2 = i; } }
+    var sep = Math.hypot(pts[b1][0] - pts[b2][0], pts[b1][1] - pts[b2][1]);
+    dist[y * n + x] = (d2 - d1) / (2 * sep); wall[y * n + x] = Math.min(b1, b2) * 4096 + Math.max(b1, b2);
+  }
+  return { dist: dist, wall: wall };
+}
+// Bone = pixels closer than thick / 2 to a wall that has not been removed. perf is the share of walls removed.
+// Then keep only bone connected to both the top and bottom rows. Loose pieces would float away and make K singular.
+function boneMask(field, n, thick, perf, holes) {
+  var m = new Uint8Array(n * n), cand = new Uint8Array(n * n), i;
+  for (i = 0; i < n * n; i++) {
+    var w = field.wall[i], h = ((w * 2654435761) >>> 0) % 1000 / 1000;
+    cand[i] = field.dist[i] < thick / 2 && h >= (perf || 0) ? 1 : 0;
+    m[i] = cand[i] && !(holes && holes[i]) ? 1 : 0;
+  }
+  function fill(row) {
+    var seen = new Uint8Array(n * n), st = [];
+    for (var x = 0; x < n; x++) if (m[row * n + x]) { seen[row * n + x] = 1; st.push(row * n + x); }
+    while (st.length) { var p = st.pop(), px = p % n, py = (p - px) / n; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var X = px + d[0], Y = py + d[1], q = Y * n + X; if (X >= 0 && Y >= 0 && X < n && Y < n && m[q] && !seen[q]) { seen[q] = 1; st.push(q); } }); }
+    return seen;
+  }
+  var a = fill(0), b = fill(n - 1), keep = new Uint8Array(n * n), loose = 0;
+  for (i = 0; i < n * n; i++) { keep[i] = m[i] && a[i] && b[i] ? 1 : 0; if (m[i] && !keep[i]) loose++; }
+  return { mask: keep, loose: loose, cand: cand };
+}
+// Squeeze the slice by strain eps between two plates. Returns the apparent modulus and the solution.
+// Bottom plate: no vertical movement, one node also held sideways. Top plate: moved down, free to slide.
+function compressSlice(mask, n, Et, nu, eps, usePCG) {
+  var g = new Grid(n, n, 1, 1, function (i, j) { return mask[(n - 1 - j) * n + i] ? 1 : 0; }, Et, nu, "full"), fx = {}, side = false, i;
+  for (i = 0; i <= n; i++) {
+    var b = g.node(i, 0), t = g.node(i, n);
+    if (g.used[b]) { fx[2 * b + 1] = 0; if (!side) { fx[2 * b] = 0; side = true; } }
+    if (g.used[t]) fx[2 * t + 1] = -eps * n;
+  }
+  var s = usePCG ? g.pcg(fx, {}, 1e-9, 20000) : g.solve(fx, {});
+  if (!s.ok && !usePCG) return { ok: false };
+  var r = usePCG ? g.mul(s.u) : s.reactions, F = 0;
+  for (i = 0; i <= n; i++) { var t2 = g.node(i, n); if (g.used[t2]) F -= r[2 * t2 + 1]; }
+  return { ok: true, Eapp: F / n / eps, g: g, u: s.u, iters: s.iters, hist: s.hist };
+}
+
+// The slackline: two straight halves of length L with axial stiffness EA and no pre-tension. Load P at the middle, sag w.
+function slack(L, EA) {
+  function P(w) { var l = Math.sqrt(L * L + w * w); return 2 * EA * (l - L) / L * w / l; }
+  function K(w) { var e = 1e-7; return (P(w + e) - P(w - e)) / (2 * e); }
+  function sag(F) { var lo = 0, hi = L; for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (P(m) < F) lo = m; else hi = m; } return (lo + hi) / 2; }
+  return { P: P, K: K, sag: sag };
+}
+// A made-up foam block in compression: elastic rise, a plateau while cells buckle, then densification as cells close up.
+// Strain e must stay below ed (fully squashed). Stress in MPa.
+var FOAM = { E: 20, sp: 1, B: 0.05, ed: 0.8 };
+FOAM.f = function (e) { return FOAM.sp * Math.tanh(FOAM.E * e / FOAM.sp) + FOAM.B * Math.pow(e / (FOAM.ed - e), 2); };
+FOAM.k = function (e) { var c = Math.cosh(FOAM.E * e / FOAM.sp); return FOAM.E / (c * c) + FOAM.B * 2 * (e / (FOAM.ed - e)) * (FOAM.ed / Math.pow(FOAM.ed - e, 2)); };
+// Newton for one load level, as real solvers do it: stop at mx iterations, or as soon as a guess is impossible.
+FOAM.newton = function (F, e, mx) {
+  var path = [e];
+  for (var i = 1; i <= (mx || 10); i++) {
+    var e2 = e + (F - FOAM.f(e)) / FOAM.k(e); path.push(e2);
+    if (!(e2 >= 0 && e2 < FOAM.ed)) return { ok: false, its: i, path: path, why: "impossible" };
+    e = e2;
+    if (Math.abs(F - FOAM.f(e)) < 1e-6 * F) return { ok: true, its: i, path: path, e: e };
+  }
+  return { ok: false, its: mx || 10, path: path, why: "slow" };
+};
+// Automatic load stepping: try a step, halve it after a failure, grow it by 1.5 after an easy success (4 iterations or fewer).
+FOAM.auto = function (Ftot, d0, mx) {
+  var lam = 0, d = d0 || 1, e = 0, log = [];
+  while (lam < 1 - 1e-12 && log.length < 60) {
+    d = Math.min(d, 1 - lam);
+    var r = FOAM.newton(Ftot * (lam + d), e, mx || 10);
+    if (!r.ok) { log.push({ ok: false, at: lam + d, its: r.its, why: r.why, from: lam }); d /= 2; continue; }
+    lam += d; e = r.e; log.push({ ok: true, at: lam, its: r.its, e: e });
+    if (r.its <= 4) d *= 1.5;
+  }
+  return log;
+};
+// Penalty contact in 1D: a spring k pushes a block toward a wall at gap g0 with force F. kp is the penalty spring.
+function contact1D(k, g0, F, kp) {
+  var u = F / k;
+  if (u <= g0) return { u: u, pen: 0, Fc: 0 };
+  u = (F + kp * g0) / (k + kp);
+  return { u: u, pen: u - g0, Fc: kp * (u - g0) };
+}
+// Augmented Lagrangian: keep the penalty, but add a pressure lam that is updated from the penetration each round.
+function augLag(k, g0, F, kp, rounds) {
+  var lam = 0, out = [];
+  for (var i = 0; i < rounds; i++) {
+    var u = F / k;
+    if (u > g0) u = (F + kp * g0 - lam) / (k + kp);
+    var pen = Math.max(0, u - g0); out.push({ pen: pen, lam: lam }); lam += kp * pen;
+  }
+  return out;
+}
+
+// ---------- Nonlinear helpers ----------
+// Newton-Raphson on one unknown. fint(u) is the internal force, kt(u) the tangent. modified = true keeps the first tangent.
+function newton1(fint, kt, F, u0, opt) {
+  opt = opt || {}; var u = u0, path = [], K0 = kt(u0), tol = opt.tol || 1e-10, max = opt.max || 30;
+  for (var k = 0; k <= max; k++) {
+    var R = F - fint(u); path.push({ k: k, u: u, R: R });
+    if (Math.abs(R) <= tol * Math.max(1, Math.abs(F))) return { ok: true, u: u, path: path };
+    var K = opt.modified ? K0 : kt(u);
+    if (!isFinite(u) || Math.abs(u) > 1e6 || K === 0) return { ok: false, u: u, path: path };
+    u += R / K;
+  }
+  return { ok: false, u: u, path: path };
+}
+// The two-bar arch (von Mises truss): half-span a, rise h, axial stiffness EA. Load P down, deflection w down.
+function arch(a, h, EA) {
+  var L0 = Math.sqrt(a * a + h * h);
+  function P(w) { var l = Math.sqrt(a * a + (h - w) * (h - w)); return 2 * EA * (L0 - l) / L0 * (h - w) / l; }
+  function K(w) { var e = 1e-6; return (P(w + e) - P(w - e)) / (2 * e); }
+  return { P: P, K: K, L0: L0 };
+}
+// One step of 1D elastoplasticity with linear isotropic hardening (return mapping).
+// state = {ep, alpha}. Returns stress, the trial stress, the new state and the tangent.
+function plastic1D(eps, state, E, sy, H) {
+  var tr = E * (eps - state.ep), f = Math.abs(tr) - (sy + H * state.alpha);
+  if (f <= 0) return { s: tr, trial: tr, st: { ep: state.ep, alpha: state.alpha }, Et: E, yielded: false };
+  var dg = f / (E + H), sg = tr > 0 ? 1 : -1;
+  return { s: tr - E * dg * sg, trial: tr, st: { ep: state.ep + dg * sg, alpha: state.alpha + dg }, Et: E * H / (E + H), yielded: true };
+}
+
+
+// Small browser helpers shared by the lessons.
+var $ = function (i) { return document.getElementById(i); };
+function cssv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+var VIR = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+function viridis(t) { t = Math.max(0, Math.min(.999, t)) * 4; var k = Math.floor(t), f = t - k; return [0, 1, 2].map(function (c) { return VIR[k][c] + (VIR[k + 1][c] - VIR[k][c]) * f; }); }
+function rgb(c) { return "rgb(" + c.map(Math.round).join(",") + ")"; }
+function fmt(v, d) { if (!isFinite(v)) return "\u221e"; return (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d === undefined ? 2 : d); }
+function sci(v, d) { if (v === 0) return "0"; var e = Math.floor(Math.log10(Math.abs(v))); if (e > -3 && e < 4) return fmt(v, Math.max(0, (d || 2) - e)); return fmt(v / Math.pow(10, e), d || 2) + " \u00d7 10" + String(e).replace("-", "\u207b").replace(/\d/g, function (c) { return "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"[+c]; }); }
+function fitCanvas(c, h) { var r = window.devicePixelRatio || 1, w = c.clientWidth || 640; c.width = Math.round(w * r); c.height = Math.round(h * r); var x = c.getContext("2d"); x.setTransform(r, 0, 0, r, 0, 0); return { x: x, w: w, h: h }; }
+// A line chart. Ticks can be numbers or [value, label]. Series: {d: [[x, y]], color, w, dash, dots}.
+function plot(c, h, series, opt) {
+  opt = opt || {}; var g = fitCanvas(c, h), x = g.x, L = opt.left || 50, R = 14, T = 12, B = opt.xlabel ? 46 : 30, W = g.w - L - R, H = h - T - B;
+  var xs = opt.x || [0, 1], ys = opt.y || [0, 1], px = function (v) { return L + (v - xs[0]) / (xs[1] - xs[0]) * W; }, py = function (v) { return T + H - (v - ys[0]) / (ys[1] - ys[0]) * H; };
+  x.clearRect(0, 0, g.w, h); x.strokeStyle = cssv("--line"); x.lineWidth = 1; x.strokeRect(L, T, W, H);
+  x.fillStyle = cssv("--muted"); x.font = "12px " + cssv("--mono");
+  function tk(t) { return Array.isArray(t) ? t : [t, String(t)]; }
+  x.textAlign = "center"; (opt.xt || []).forEach(function (t) { t = tk(t); x.fillText(t[1], px(t[0]), T + H + 17); });
+  x.textAlign = "right"; (opt.yt || []).forEach(function (t) { t = tk(t); x.fillText(t[1], L - 6, py(t[0]) + 4); });
+  if (opt.zero !== false && ys[0] < 0 && ys[1] > 0) { x.strokeStyle = cssv("--line"); x.beginPath(); x.moveTo(L, py(0)); x.lineTo(L + W, py(0)); x.stroke(); }
+  if (opt.xlabel) { x.textAlign = "center"; x.font = "600 13px " + cssv("--text"); x.fillText(opt.xlabel, L + W / 2, h - 8); }
+  x.save(); x.beginPath(); x.rect(L, T, W, H); x.clip();
+  series.forEach(function (s) {
+    x.strokeStyle = s.color; x.lineWidth = s.w || 2.5; x.setLineDash(s.dash || []); x.beginPath();
+    s.d.forEach(function (p, i) { var a = px(p[0]), b = py(p[1]); if (i && isFinite(b)) x.lineTo(a, b); else x.moveTo(a, b); }); x.stroke(); x.setLineDash([]);
+    if (s.dots) { x.fillStyle = s.color; s.d.forEach(function (p) { x.beginPath(); x.arc(px(p[0]), py(p[1]), s.dots, 0, 7); x.fill(); }); }
+  });
+  (opt.dots || []).forEach(function (d) { x.fillStyle = d.color; x.beginPath(); x.arc(px(d.x), py(d.y), d.r || 6, 0, 7); x.fill(); if (d.ring) { x.strokeStyle = cssv("--panel"); x.lineWidth = 2; x.stroke(); } });
+  x.restore();
+  if (opt.legend) { x.font = "600 13px " + cssv("--text"); x.textAlign = "left"; var lx = L + 12, ly = T + 16; opt.legend.forEach(function (e) { var wd = 28 + x.measureText(e[1]).width + 20; if (lx + wd > L + W) { lx = L + 12; ly += 20; } x.strokeStyle = e[0]; x.lineWidth = 3.5; x.setLineDash(e[2] || []); x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + 22, ly); x.stroke(); x.setLineDash([]); x.fillStyle = cssv("--fg"); x.fillText(e[1], lx + 28, ly + 4); lx += wd; }); }
+  return { x: x, px: px, py: py, L: L, T: T, W: W, H: H };
+}
+// Draw a Grid model, deformed by u times scale. color(e) returns a fill colour or null for plain.
+function drawGrid(c, h, g, u, scale, color, opt) {
+  opt = opt || {}; var G = fitCanvas(c, h), x = G.x, pad = opt.pad || 14, X0 = opt.box || [0, 0, g.nx * g.dx, g.ny * g.dy];
+  var sx = (G.w - 2 * pad) / (X0[2] - X0[0]), sy = (h - 2 * pad) / (X0[3] - X0[1]), s = Math.min(sx, sy), ox = pad + ((G.w - 2 * pad) - s * (X0[2] - X0[0])) / 2, oy = h - pad - ((h - 2 * pad) - s * (X0[3] - X0[1])) / 2;
+  function P(n) { var q = g.xy(n), ux = u ? u[2 * n] * scale : 0, uy = u ? u[2 * n + 1] * scale : 0; return [ox + (q[0] + ux - X0[0]) * s, oy - (q[1] + uy - X0[1]) * s]; }
+  x.clearRect(0, 0, G.w, h);
+  if (opt.ghost) { x.strokeStyle = cssv("--line"); x.lineWidth = 1; g.elems.forEach(function (e) { var ns = g.nodesOf(e); x.beginPath(); ns.forEach(function (n, i) { var q = g.xy(n), a = ox + (q[0] - X0[0]) * s, b = oy - (q[1] - X0[1]) * s; if (i) x.lineTo(a, b); else x.moveTo(a, b); }); x.closePath(); x.stroke(); }); }
+  g.elems.forEach(function (e) {
+    var ns = g.nodesOf(e); x.beginPath(); ns.forEach(function (n, i) { var p = P(n); if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath();
+    var col = color ? color(e) : null; x.fillStyle = col || cssv("--soft"); x.fill();
+    if (opt.lines !== false) { x.strokeStyle = opt.lineColor || cssv("--blue"); x.lineWidth = opt.lw || 1; x.stroke(); }
+  });
+  return { x: x, P: P, s: s, ox: ox, oy: oy };
+}
+// A multiple-choice quiz. Q = [[question, [answers], index of right answer, explanation]].
+function quiz(Q, boxId, scoreId) {
+  var box = $(boxId), right = 0, seen = 0;
+  Q.forEach(function (q, i) {
+    var w = document.createElement("div"); w.className = "lab"; var h = document.createElement("h3"); h.textContent = (i + 1) + ". " + q[0]; w.appendChild(h); var res = document.createElement("p");
+    q[1].forEach(function (a, k) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = a;
+      b.addEventListener("click", function () {
+        if (w.dataset.done) return; w.dataset.done = 1; seen++;
+        if (k === q[2]) { right++; b.className = "right"; res.textContent = "Yes! " + q[3]; } else { b.className = "wrong"; w.querySelectorAll("button")[q[2]].className = "right"; res.textContent = "Not quite. " + q[3]; }
+        if (seen === Q.length) $(scoreId).textContent = "You scored " + right + " out of " + Q.length + ".";
+      });
+      w.appendChild(b);
+    });
+    w.appendChild(res); box.appendChild(w);
+  });
+}
+function press(on, off) { on.setAttribute("aria-pressed", "true"); off.forEach(function (b) { if (b !== on) b.setAttribute("aria-pressed", "false"); }); }
+
+</script>
+<script>
+(function () {
+  var mu = 0.4, E = 3 * mu, nh = function (l) { return mu * (l - 1 / (l * l)); }, hk = function (l) { return E * (l - 1); }, W = function (l) { return mu / 2 * (l * l + 2 / l - 3); };
+  function draw() {
+    var l = +$("la").value; $("lao").textContent = l.toFixed(2);
+    var g = fitCanvas($("bk"), 260), x = g.x, H0 = 70, W0 = 70, h = H0 * l, w = W0 / Math.sqrt(l), cx = g.w / 2, by = 245;
+    x.clearRect(0, 0, g.w, 260);
+    x.strokeStyle = cssv("--line"); x.setLineDash([5, 5]); x.lineWidth = 2; x.strokeRect(cx - W0 / 2, by - H0, W0, H0); x.setLineDash([]);
+    x.fillStyle = cssv("--coral"); x.globalAlpha = .25; x.fillRect(cx - w / 2, by - h, w, h); x.globalAlpha = 1; x.strokeStyle = cssv("--coral"); x.lineWidth = 3; x.strokeRect(cx - w / 2, by - h, w, h);
+    x.strokeStyle = cssv("--coral"); x.lineWidth = 1; x.globalAlpha = .5; for (var i = 1; i < 5; i++) { x.beginPath(); x.moveTo(cx - w / 2, by - h * i / 5); x.lineTo(cx + w / 2, by - h * i / 5); x.stroke(); x.beginPath(); x.moveTo(cx - w / 2 + w * i / 5, by); x.lineTo(cx - w / 2 + w * i / 5, by - h); x.stroke(); } x.globalAlpha = 1;
+    x.fillStyle = cssv("--muted"); x.fillRect(cx - 60, by, 120, 6);
+    var c1 = [], c2 = []; for (var k = 0; k <= 270; k++) { var lam = 0.3 + 2.7 * k / 270; c1.push([lam, nh(lam)]); c2.push([lam, hk(lam)]); }
+    plot($("pc"), 260, [{ color: cssv("--coral"), d: c1, w: 3 }, { color: cssv("--blue"), d: c2, w: 2.5, dash: [6, 4] }], { x: [0.3, 3], y: [-2.5, 2.5], xt: [[0.5, "0.5"], 1, 2, 3], yt: [-2, -1, 0, 1, 2], xlabel: "Stretch \u03bb", legend: [[cssv("--coral"), "Neo-Hookean"], [cssv("--blue"), "Hooke's law", [6, 4]]], dots: [{ x: l, y: nh(l), color: cssv("--coral"), r: 7, ring: true }, { x: l, y: hk(l), color: cssv("--blue"), r: 6, ring: true }] });
+    $("n1").textContent = fmt(nh(l), 3) + " MPa"; $("n2").textContent = fmt(hk(l), 3) + " MPa"; $("n3").textContent = W(l).toFixed(3) + " MJ/m\u00b3"; $("n4").textContent = (1 / Math.sqrt(l)).toFixed(3) + " \u00d7";
+    var r = nh(l) / hk(l), m = $("m");
+    m.textContent = Math.abs(l - 1) < 0.03 ? "Almost unstretched: the two models agree." : l < 0.5 ? "Hooke's law badly underestimates how hard it is to squash rubber this far." : "Neo-Hookean gives " + (r * 100).toFixed(0) + "% of the Hooke's law stress.";
+  }
+  $("la").addEventListener("input", draw); addEventListener("resize", draw); draw();
+})();
+</script></body>
+</html>

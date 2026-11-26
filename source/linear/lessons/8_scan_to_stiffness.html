@@ -1,0 +1,115 @@
+<header>
+  <div class="ep">Lesson 8</div>
+  <h1>From Scan to Stiffness</h1>
+  <p class="lede">Everything so far, put to work: a micro-FE model that turns a picture of trabecular bone into a stiffness.</p>
+</header>
+<section>
+  <h2>Every voxel becomes an element</h2>
+  <elle>A micro-CT scan is a 3D grid of voxels. The simplest way to mesh bone is to turn every bone voxel into one brick element, so no meshing software is needed. In 2D, every bone pixel becomes one of me: a perfect square, all identical, so my stiffness matrix is computed once and reused for every element.</elle>
+  <p>Then we test the model like a lab test: squeeze it between two plates by 1% strain, add up the force on the top plate, and divide. The result is the <b>apparent modulus</b>, the stiffness of the whole sponge as if it were solid.</p>
+  <div class="f">E<sub>apparent</sub> = (plate force &divide; area) &divide; applied strain</div>
+</section>
+<section>
+  <h2>Your turn: squeeze a slice of bone</h2>
+  <p>This 56 &times; 56 pixel slice is made up. Its struts are the walls of random cells. The tissue gets a made-up round value, E = 10 GPa with &nu; = 0.3. Thin the struts, remove some of them, or drag on the picture to drill holes.</p>
+  <div class="lab">
+    <label class="s" for="th">Strut thickness (pixels) <input id="th" type="range" min="2" max="4" step="0.25" value="3"><output id="tho"></output></label>
+    <label class="s" for="pf">Struts removed <input id="pf" type="range" min="0" max="0.4" step="0.05" value="0"><output id="pfo"></output></label>
+    <div class="ctrl"><button id="sd" type="button" aria-pressed="true">Direct solver</button><button id="sc" type="button" aria-pressed="false">Conjugate gradients</button><button id="hl" type="button">Fill my holes back in</button></div>
+    <div class="row">
+      <div class="tile"><canvas id="im" class="px drag" width="336" height="336" role="img" aria-label="The bone slice coloured by strain energy. Drag to drill holes."></canvas>Bone coloured by strain energy, bright = working hardest. Grey: loose pieces removed because they float. Dark red: your drill holes.</div>
+      <div class="tile"><canvas id="sp" role="img" aria-label="Apparent modulus against bone volume fraction for every run"></canvas>Every run you make lands here</div>
+    </div>
+    <div class="nums"><div class="num">Bone volume fraction<span id="n1"></span></div><div class="num">Apparent modulus<span id="n2"></span></div><div class="num">Elements<span id="n3"></span></div><div class="num">Unknowns<span id="n4"></span></div><div class="num">Loose pixels removed<span id="n5"></span></div><div class="num">Solve<span id="n6"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>Compare two runs. Thinning the struts from 3 to 2 pixels drops the bone fraction from 44% to 30% and the stiffness from about 1100 to 450 MPa. Removing a quarter of the struts instead leaves 34% bone, more than the thin version, yet the stiffness falls to about 27 MPa! Load has to detour around the gaps, so the remaining struts bend instead of being squeezed end to end. Losing whole trabeculae is thought to hurt bone far more than thinning them, and this toy model shows why.</elle>
+</section>
+<section>
+  <h2>What the model had to take care of</h2>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><th scope="row">Loose pieces</th><td>Any bone not connected to both plates would float freely, which makes K singular (Lesson 2). So the model keeps only pixels connected to the top and bottom rows. Real micro-FE pipelines do the same connectivity check.</td></tr>
+      <tr><th scope="row">Supports</th><td>The bottom plate stops vertical movement and one node is also held sideways. Without that one node, the whole slice could slide sideways.</td></tr>
+      <tr><th scope="row">Staircase surfaces</th><td>Pixel edges are jagged. That's fine for overall stiffness, but local stresses at the jagged surface are not reliable (Lesson 7).</td></tr>
+      <tr><th scope="row">Thin struts in bending</th><td>A strut only 2 elements thick will be too stiff in bending (Lesson 6). Real studies check how many elements across a strut they need.</td></tr>
+    </tbody>
+  </table></div>
+  <real t="micro-FE at full size">A 3D micro-CT model of a bone sample can have millions of brick elements. That's too large to store K, so specialised micro-FE solvers use <b>conjugate gradients</b>: they only ever multiply K by a vector, one element at a time. Switch the lab to conjugate gradients to see the iteration count. A 2D slice is a teaching simplification. A real network is 3D, and real numbers need 3D models.</real>
+</section>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Micro-FE turns every bone voxel into a brick element.</li>
+    <li>A virtual compression test gives the <b>apparent modulus</b>.</li>
+    <li>Remove loose pieces first, or K is singular.</li>
+    <li>Connectivity matters as much as how much bone there is.</li>
+  </ul>
+</section>
+<section>
+  <h2>Final quiz</h2>
+  <p>Eight questions on the whole course. Each one connects to a lab you've played with.</p>
+  <div id="quiz" class="quiz"></div>
+  <div class="msg" id="score" aria-live="polite"></div>
+</section>
+<section>
+  <h2>What next?</h2>
+  <elle>You now know what happens inside the "Solve" button of a linear FE program. But real bone yields, soft tissue stretches a lot, struts buckle and surfaces touch. All of that breaks the straight line that linear FE relies on. That's the <a href="@@NON" style="color:var(--blue);font-weight:700">Nonlinear FE course</a>.</elle>
+</section>
+<script>
+(function () {
+  var n = 56, field = boneField(n), holes = new Uint8Array(n * n), usePCG = false, hist = [], Et = 10000, last = null, timer = 0;
+  function run(record) {
+    var th = +$("th").value, pf = +$("pf").value; $("tho").textContent = th.toFixed(2); $("pfo").textContent = Math.round(pf * 100) + "%";
+    var mk = boneMask(field, n, th, pf, holes), bv = 0;
+    mk.mask.forEach(function (v) { bv += v; });
+    var t0 = performance.now(), r = bv ? compressSlice(mk.mask, n, Et, 0.3, 0.01, usePCG) : { ok: false }, ms = performance.now() - t0;
+    var C = $("im"), x = C.getContext("2d"), s = C.width / n, img = x.createImageData(C.width, C.height), sed = new Float64Array(n * n), mx = 1;
+    if (r.ok) { r.g.elems.forEach(function (e) { sed[(n - 1 - e[1]) * n + e[0]] = r.g.stress(r.u, e)[4]; }); var vals = Array.from(sed).filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; }); mx = vals[Math.floor(vals.length * 0.98)] || 1; }
+    var col = new Array(n * n);
+    for (var k = 0; k < n * n; k++) col[k] = mk.mask[k] ? (r.ok ? viridis(Math.sqrt(Math.min(1, sed[k] / mx))) : [200, 200, 200]) : mk.cand[k] ? (holes[k] ? [70, 34, 40] : [125, 128, 140]) : [14, 18, 30];
+    for (var py = 0; py < C.height; py++) for (var px = 0; px < C.width; px++) {
+      var c = col[Math.floor(py / s) * n + Math.floor(px / s)], q = 4 * (py * C.width + px);
+      img.data[q] = c[0]; img.data[q + 1] = c[1]; img.data[q + 2] = c[2]; img.data[q + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    var nodes = 0; if (r.ok) for (var i = 0; i < r.g.used.length; i++) nodes += r.g.used[i];
+    $("n1").textContent = (bv / n / n * 100).toFixed(1) + "%"; $("n2").textContent = r.ok ? Math.round(r.Eapp) + " MPa" : "—";
+    $("n3").textContent = bv; $("n4").textContent = r.ok ? 2 * nodes : "—"; $("n5").textContent = mk.loose;
+    $("n6").textContent = r.ok ? Math.round(ms) + " ms" + (usePCG ? ", " + r.iters + " iterations" : "") : "—";
+    $("m").textContent = r.ok ? "" : "No bone path joins the two plates, so there is nothing to squeeze."; $("m").style.color = r.ok ? "" : "var(--coral)";
+    if (r.ok && record !== false) { var key = bv + ":" + Math.round(r.Eapp); if (!last || last !== key) { hist.push([bv / n / n, r.Eapp, pf > 0 || holes.some(function (h) { return h; })]); if (hist.length > 40) hist.shift(); last = key; } }
+    scatter();
+  }
+  function scatter() {
+    var P = plot($("sp"), 336, [], { x: [0.15, 0.6], y: [0, 2200], xt: [[0.2, "20%"], [0.3, "30%"], [0.4, "40%"], [0.5, "50%"]], yt: [0, [1000, "1000"], [2000, "2000"]], xlabel: "Bone volume fraction", left: 54,
+      dots: hist.map(function (h, i) { return { x: h[0], y: h[1], color: h[2] ? cssv("--coral") : cssv("--blue"), r: i === hist.length - 1 ? 7 : 5, ring: i === hist.length - 1 }; }) });
+    var x = P.x; x.font = "600 13px " + cssv("--text"); x.textAlign = "left"; x.fillStyle = cssv("--blue"); x.fillText("● all struts", P.L + 10, P.T + 18); x.fillStyle = cssv("--coral"); x.fillText("● struts removed or drilled", P.L + 10, P.T + 36);
+    x.fillStyle = cssv("--muted"); x.save(); x.translate(13, P.T + P.H / 2); x.rotate(-Math.PI / 2); x.textAlign = "center"; x.fillText("Apparent modulus (MPa)", 0, 0); x.restore();
+  }
+  function drill(e) {
+    var C = $("im"), r = C.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / r.width * n), cy = Math.floor((e.clientY - r.top) / r.height * n);
+    for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) { var X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < n && Y < n && dx * dx + dy * dy <= 5) holes[Y * n + X] = 1; }
+    clearTimeout(timer); timer = setTimeout(function () { run(); }, 40);
+  }
+  var down = false, C = $("im");
+  C.addEventListener("pointerdown", function (e) { down = true; C.setPointerCapture(e.pointerId); drill(e); });
+  C.addEventListener("pointermove", function (e) { if (down) drill(e); });
+  ["pointerup", "pointercancel"].forEach(function (k) { C.addEventListener(k, function () { down = false; }); });
+  $("th").addEventListener("input", function () { run(); }); $("pf").addEventListener("input", function () { run(); });
+  $("sd").addEventListener("click", function () { usePCG = false; press(this, [$("sc")]); run(false); });
+  $("sc").addEventListener("click", function () { usePCG = true; press(this, [$("sd")]); run(false); });
+  $("hl").addEventListener("click", function () { holes = new Uint8Array(n * n); run(); });
+  addEventListener("resize", scatter); run();
+  quiz([
+    ["What are the unknowns in a standard FE model?", ["The stresses at the nodes", "The displacements of the nodes", "The forces inside each element"], 1, "Strains and stresses are worked out from the displacements afterwards."],
+    ["A model gives enormous displacements and a singular matrix warning. What's the most likely cause?", ["Too many elements", "A missing support, so part of the model can float", "A Young's modulus that is too high"], 1, "Every rigid way to move must be stopped: 3 in 2D, 6 in 3D."],
+    ["What does the weak form ask for?", ["Force balance at every single point", "Balance of work for every test movement", "Zero displacement at the nodes"], 1, "That's the principle of virtual work. Using one hat per node as test movements gives K u = f."],
+    ["At any point inside an element, the shape functions add up to what?", ["0", "1", "The number of nodes"], 1, "That's why a rigid slide creates no fake strain."],
+    ["One layer of fully integrated 4-node elements makes a cantilever far too stiff. Why?", ["Hourglass modes", "Shear locking: fake shear from straight edges", "A stress singularity"], 1, "The straight edges can't curve, so faking a bend also creates shear that stores energy."],
+    ["Switching to one Gauss point removes locking. What's the risk?", ["Zero-energy hourglass modes", "The model gets heavier", "Negative Poisson's ratio"], 0, "With one point at the centre, the bending movements cost nothing, so they need hourglass control."],
+    ["The stress at a sharp inside corner keeps rising each time you refine the mesh. What should you do?", ["Report the value from the finest mesh", "Treat it as a singularity: add the real fillet, or judge the part elsewhere", "Go back to a coarser mesh, where it's lower"], 1, "In linear elasticity a sharp re-entrant corner has infinite stress. The number is about your mesh, not your part."],
+    ["Why does micro-FE remove bone pieces that don't touch the plates?", ["They're too small to matter", "They float freely and make K singular", "They make the picture noisy"], 1, "A floating piece has rigid movements that nothing stops, just like the unfixed spring chain."]
+  ], "quiz", "score");
+})();
+</script>

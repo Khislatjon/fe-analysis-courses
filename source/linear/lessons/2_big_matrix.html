@@ -1,0 +1,105 @@
+<header>
+  <div class="ep">Lesson 2</div>
+  <h1>Building the Big Matrix</h1>
+  <p class="lede">Every FE program, from a spring chain to a whole vertebra, ends up solving one equation: K u = f.</p>
+</header>
+<section>
+  <h2>Each element brings a small table</h2>
+  <elle>Each element knows one thing: how its nodes push back when they move. For a spring with stiffness k, that fits in a little 2 &times; 2 table called the <b>element stiffness matrix</b>. Building the big matrix just means dropping every little table into the right place and adding up where they overlap. This is called <b>assembly</b>.</elle>
+  <div class="f">k<sub>e</sub> = k &times; <span style="display:inline-grid;grid-template-columns:auto auto;gap:0 12px;vertical-align:middle;border-left:2px solid currentColor;border-right:2px solid currentColor;border-radius:4px;padding:0 7px;line-height:1.35;text-align:right"><span>1</span><span>&minus;1</span><span>&minus;1</span><span>1</span></span> &nbsp;&nbsp; so &nbsp;&nbsp; f&#8321; = k(u&#8321; &minus; u&#8322;) &nbsp; and &nbsp; f&#8322; = k(u&#8322; &minus; u&#8321;)</div>
+  <p>Read the first row as: node 1 is pulled back when it moves away from node 2. The two rows always add to zero, because a spring pulls its two ends equally and in opposite directions.</p>
+</section>
+<section>
+  <h2>Your turn: assemble a chain</h2>
+  <p>Three springs join four nodes. Spring 1 has k = 3 kN/mm, spring 2 has k = 2 kN/mm, and spring 3 has k = 1 kN/mm. A 6 kN force pulls node 4. Add the springs one at a time, then try to solve.</p>
+  <div class="lab">
+    <div class="ctrl"><button id="a1" type="button" aria-pressed="false">Add spring 1</button><button id="a2" type="button" aria-pressed="false">Add spring 2</button><button id="a3" type="button" aria-pressed="false">Add spring 3</button><button id="fx" type="button" aria-pressed="false">Fix node 1</button><button id="go" class="go" type="button">Solve K u = f</button><button id="rs" type="button">Start again</button></div>
+    <canvas id="ch" role="img" aria-label="The spring chain"></canvas>
+    <div class="wrap" style="padding:8px"><table class="mat" id="mt" aria-label="The global stiffness matrix K and force vector f"></table></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>Did you try solving before fixing node 1? Nothing stops the chain from sliding away as one piece, because sliding doesn't stretch any spring. So there are endless answers, and the matrix is <b>singular</b>. Every rigid way a part can move must be stopped by a support: 1 in this chain, 3 in 2D (two slides and a turn) and 6 in 3D.</elle>
+</section>
+<section>
+  <h2>What fixing a node does</h2>
+  <p>When node 1 is fixed, we know u&#8321; = 0. So its row and column drop out and we solve the smaller system for the other nodes. Afterwards, multiplying the full K by the full u gives the <b>reaction force</b> at the support: the force the wall must provide. Here it is &minus;6 kN, exactly balancing the pull.</p>
+  <real t="singular models">Forgetting a support is one of the most common FE mistakes. Solvers usually stop, or warn with a message about a singular matrix or a zero pivot. Sometimes they find an answer anyway with huge displacements, so always look at the deformed shape before you trust a model.</real>
+</section>
+<section>
+  <h2>Three things that make K special</h2>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><th scope="row">Symmetric</th><td>The number in row i, column j equals the number in row j, column i. Solvers use this to halve the work.</td></tr>
+      <tr><th scope="row">Sparse</th><td>Almost every entry is zero, because a node only touches its neighbours. In a 3D mesh of brick elements, a node touches at most 27 nodes, so each row has at most 81 non-zero numbers, even when K has millions of rows.</td></tr>
+      <tr><th scope="row">Positive definite</th><td>Once the supports are in place, any movement stores some energy. That guarantees exactly one answer.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<py t="assembly in a loop">
+import numpy as np
+k = [3.0, 2.0, 1.0]                      # spring stiffness, kN/mm
+K = np.zeros((4, 4))
+for e, ke in enumerate(k):               # spring e joins nodes e and e+1
+    K[e:e+2, e:e+2] += ke * np.array([[1, -1], [-1, 1]])
+f = np.array([0, 0, 0, 6.0])             # 6 kN pulls node 4
+print("rank of K:", np.linalg.matrix_rank(K), "of 4")
+u = np.zeros(4)
+u[1:] = np.linalg.solve(K[1:, 1:], f[1:])   # fix node 1
+print("u =", u, "mm")
+print("reaction at node 1 =", K[0] @ u, "kN")
+---
+rank of K: 3 of 4
+u = [ 0.  2.  5. 11.] mm
+reaction at node 1 = -6.0 kN
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Each element has a small stiffness matrix. <b>Assembly</b> adds them into the big matrix K.</li>
+    <li>Without enough supports, K is <b>singular</b> and the part can float away.</li>
+    <li>Fixed nodes drop out of the solve. Their <b>reaction forces</b> come from K u afterwards.</li>
+    <li>K is symmetric and sparse, which is why huge models are possible.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var ks = [3, 2, 1], on = [false, false, false], fixed = false, last = -1, sol = null, f = [0, 0, 0, 6];
+  function K() { var M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; ks.forEach(function (k, e) { if (!on[e]) return; M[e][e] += k; M[e + 1][e + 1] += k; M[e][e + 1] -= k; M[e + 1][e] -= k; }); return M; }
+  function chain() {
+    var g = fitCanvas($("ch"), 110), x = g.x, gap = (g.w - 80) / 3, y = 55, u = sol ? sol : [0, 0, 0, 0], sc = 3;
+    x.clearRect(0, 0, g.w, 110);
+    if (fixed) { x.fillStyle = cssv("--muted"); x.fillRect(14, 25, 10, 60); }
+    var X = function (i) { return 30 + i * gap + u[i] * sc; };
+    ks.forEach(function (k, e) {
+      var a = X(e) + 8, b = X(e + 1) - 8, z = 10;
+      x.strokeStyle = on[e] ? (e === last ? cssv("--sun") : cssv("--blue")) : cssv("--line"); x.lineWidth = on[e] ? 3 : 2; x.setLineDash(on[e] ? [] : [4, 4]);
+      x.beginPath(); x.moveTo(a, y); for (var i = 1; i < z; i++) x.lineTo(a + (b - a) * i / z, y + (i % 2 ? -10 : 10)); x.lineTo(b, y); x.stroke(); x.setLineDash([]);
+      x.fillStyle = cssv("--muted"); x.font = "13px " + cssv("--mono"); x.textAlign = "center"; x.fillText("k=" + k, (a + b) / 2, y + 32);
+    });
+    for (var i = 0; i < 4; i++) { x.fillStyle = cssv("--fg"); x.beginPath(); x.arc(X(i), y, 8, 0, 7); x.fill(); x.fillStyle = cssv("--panel"); x.font = "700 11px " + cssv("--text"); x.textAlign = "center"; x.fillText(i + 1, X(i), y + 4); }
+    x.strokeStyle = x.fillStyle = cssv("--coral"); x.lineWidth = 3; x.beginPath(); x.moveTo(X(3) + 10, y); x.lineTo(X(3) + 34, y); x.stroke(); x.beginPath(); x.moveTo(X(3) + 40, y); x.lineTo(X(3) + 30, y - 6); x.lineTo(X(3) + 30, y + 6); x.fill();
+  }
+  function table() {
+    var M = K(), h = "<tr><th></th><th>u&#8321;</th><th>u&#8322;</th><th>u&#8323;</th><th>u&#8324;</th><th></th><th>f</th></tr>";
+    for (var i = 0; i < 4; i++) {
+      h += "<tr><th>row " + (i + 1) + "</th>";
+      for (var j = 0; j < 4; j++) { var hit = last >= 0 && (i === last || i === last + 1) && (j === last || j === last + 1), gone = fixed && (i === 0 || j === 0); h += "<td class='" + (gone ? "gone" : hit ? "hit" : M[i][j] === 0 ? "z" : "") + "'>" + M[i][j] + "</td>"; }
+      h += "<th></th><td class='" + (fixed && i === 0 ? "gone" : "") + "'>" + f[i] + "</td></tr>";
+    }
+    $("mt").innerHTML = h;
+  }
+  function show() { chain(); table(); }
+  [0, 1, 2].forEach(function (e) { $("a" + (e + 1)).addEventListener("click", function () { if (on[e]) return; on[e] = true; last = e; sol = null; this.setAttribute("aria-pressed", "true"); $("m").textContent = "Spring " + (e + 1) + " added to rows and columns " + (e + 1) + " and " + (e + 2) + ". Where it overlaps a neighbour, the numbers add."; $("m").style.color = ""; show(); }); });
+  $("fx").addEventListener("click", function () { fixed = !fixed; sol = null; last = -1; this.setAttribute("aria-pressed", String(fixed)); $("m").textContent = fixed ? "Node 1 is fixed, so its row and column are crossed out." : ""; $("m").style.color = ""; show(); });
+  $("go").addEventListener("click", function () {
+    var M = K(), m = $("m");
+    if (!fixed) { var r = solveDense(M, f); sol = null; m.style.color = "var(--coral)"; m.textContent = r.ok ? "Solved." : "Can't solve: K is singular. Nothing holds the chain, so it could slide away without stretching anything."; show(); return; }
+    var sub = M.slice(1).map(function (r) { return r.slice(1); }), s = solveDense(sub, f.slice(1));
+    if (!s.ok) { sol = null; m.style.color = "var(--coral)"; m.textContent = "Still singular. A missing spring leaves part of the chain free to float."; show(); return; }
+    sol = [0].concat(s.x); var R = 0; for (var j = 0; j < 4; j++) R += M[0][j] * sol[j];
+    m.style.color = ""; m.textContent = "u = (" + sol.map(function (v) { return v.toFixed(0); }).join(", ") + ") mm. The reaction at node 1 is " + fmt(R, 0) + " kN."; last = -1; show();
+  });
+  $("rs").addEventListener("click", function () { on = [false, false, false]; fixed = false; last = -1; sol = null; ["a1", "a2", "a3", "fx"].forEach(function (b) { $(b).setAttribute("aria-pressed", "false"); }); $("m").textContent = ""; show(); });
+  addEventListener("resize", chain); show();
+})();
+</script>

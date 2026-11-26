@@ -1,0 +1,105 @@
+<header>
+  <div class="ep">Lesson 8</div>
+  <h1>Touching Surfaces</h1>
+  <p class="lede">Contact is the most common cause of failed nonlinear runs. It helps to know what the solver is actually doing.</p>
+</header>
+<section>
+  <h2>The contact rules</h2>
+  <elle>Two surfaces in contact follow three simple rules. They can't pass through each other. They can push but never pull. And if there's a gap, there's no force. Simple to say, but there's no smooth equation for it: the answer jumps between "touching" and "not touching". The solver has to find out which surfaces touch as part of the answer.</elle>
+  <div class="f">gap &ge; 0 &nbsp;&nbsp; contact pressure &ge; 0 &nbsp;&nbsp; gap &times; pressure = 0</div>
+</section>
+<section>
+  <h2>Your turn: the penalty spring</h2>
+  <p>The most common trick is the <b>penalty method</b>. It puts a very stiff, invisible spring inside the wall that only pushes when something gets inside. Here, a block on a 1 kN/mm spring is pushed toward a wall 1 mm away.</p>
+  <div class="lab">
+    <label class="s" for="F">Push force <input id="F" type="range" min="0" max="4" step="0.1" value="3"><output id="Fo"></output></label>
+    <label class="s" for="kp">Penalty stiffness <input id="kp" type="range" min="0" max="6" step="1" value="1"><output id="kpo"></output></label>
+    <canvas id="bx" role="img" aria-label="The spring, the block and the wall, with the overlap drawn larger"></canvas>
+    <div class="nums"><div class="num">Overlap into the wall<span id="n1"></span></div><div class="num">Contact force<span id="n2"></span></div><div class="num">Stiffness ratio<span id="n3"></span></div><div class="num">Digits lost in the solve<span id="n4"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>A soft penalty lets the block sink into the wall: 0.18 mm at 10 times the spring stiffness. A stiff penalty keeps the overlap tiny, but then the wall spring is millions of times stiffer than the rest of the model. Mixing such different stiffnesses makes the solve less precise, about one digit lost per factor of ten, and Newton struggles when contact switches on and off. Penalty values are always a compromise.</elle>
+</section>
+<section>
+  <h2>Your turn: the augmented fix</h2>
+  <p>The <b>augmented Lagrangian</b> method keeps a moderate penalty, 10 times the spring here, but remembers a contact pressure and adds to it after each round, using the overlap. The pressure builds up until the overlap disappears.</p>
+  <div class="lab">
+    <div class="ctrl"><button id="ag" class="go" type="button">Next round</button><button id="a0" type="button">Start again</button></div>
+    <div class="wrap"><table><thead><tr><th scope="col" class="n">Round</th><th scope="col" class="n">Stored pressure (kN)</th><th scope="col" class="n">Overlap (mm)</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </div>
+  <elle>Each round cuts the overlap by about 11 times. After 6 rounds it's about a millionth of a millimetre, without ever using a huge penalty. The third option, <b>Lagrange multipliers</b>, makes the contact force an extra unknown and enforces zero overlap exactly, at the cost of a bigger and more delicate system.</elle>
+</section>
+<section>
+  <h2>Why contact breaks Newton</h2>
+  <p>Newton needs a smooth curve to follow tangents. Contact has a corner: zero stiffness while open, huge stiffness once closed. With many contact points, one iteration may close some points and open others, and the next iteration reverses it. This back and forth is called <b>chattering</b>. Smaller increments, a sensible penalty, good starting contact, and in some codes a little artificial damping, all help. Friction adds stick and slip, which is another switch, and it makes the tangent stiffness unsymmetric.</p>
+  <real t="contact settings">Most codes offer penalty, augmented Lagrangian and Lagrange multiplier enforcement, and choose a default for you. When a contact run fails, the solver log usually shows contact points switching open and closed between iterations. Common fixes are making sure surfaces start touching or very close, refining the mesh on the softer surface, and checking that no part is held only by friction or contact without a support, which is the singular spring chain all over again.</real>
+</section>
+<section>
+  <h2>A checklist for any nonlinear run</h2>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><th scope="row">Before</th><td>Run it linear first and look at the deformed shape. Check supports, units and loads.</td></tr>
+      <tr><th scope="row">Geometry</th><td>Will anything rotate more than a few degrees? Switch on geometric nonlinearity (Lesson 4).</td></tr>
+      <tr><th scope="row">Material</th><td>Is the model fitted to tests over the range of strain you'll reach (Lessons 6 and 7)?</td></tr>
+      <tr><th scope="row">Elements</th><td>Avoid shear and volumetric locking: right element type, several elements across anything that bends.</td></tr>
+      <tr><th scope="row">Steps</th><td>Start with small increments and allow cutbacks (Lesson 3). Use displacement control or arc-length past a peak (Lesson 5).</td></tr>
+      <tr><th scope="row">During</th><td>Read the solver log. Fast, steady drops in the residual mean a good tangent (Lesson 2).</td></tr>
+      <tr><th scope="row">After</th><td>Plot the load&ndash;displacement curve, check reaction forces balance the loads, and repeat on a finer mesh.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Contact: no overlap, push only, no force across a gap.</li>
+    <li><b>Penalty</b> is simple but allows overlap. Too stiff hurts the solve.</li>
+    <li><b>Augmented Lagrangian</b> removes the overlap over a few rounds. <b>Lagrange multipliers</b> remove it exactly.</li>
+    <li>Contact switching can make Newton chatter. Small increments help.</li>
+  </ul>
+</section>
+<section>
+  <h2>Final quiz</h2>
+  <p>Eight questions on the whole course.</p>
+  <div id="quiz" class="quiz"></div>
+  <div class="msg" id="score" aria-live="polite"></div>
+</section>
+<section>
+  <h2>You finished both courses</h2>
+  <elle>You've followed FE from a spring chain to snapping arches, yielding bone and contact. The next time a solver log says "cutback", "zero pivot" or "negative Jacobian", you'll know what it means and where to look. Well done!</elle>
+</section>
+<script>
+(function () {
+  var k = 1, g0 = 1;
+  function draw() {
+    var F = +$("F").value, kp = Math.pow(10, +$("kp").value), r = contact1D(k, g0, F, kp); $("Fo").textContent = F.toFixed(1) + " kN"; $("kpo").textContent = kp >= 1000 ? sci(kp, 0) + " ×" : kp + " ×";
+    var g = fitCanvas($("bx"), 150), x = g.x, wallX = g.w - 70, s = (wallX - 180) / g0, bw = 60, mag = 20, by = 45;
+    x.clearRect(0, 0, g.w, 150);
+    x.fillStyle = cssv("--muted"); x.fillRect(10, 30, 10, 90); x.fillRect(wallX, 20, 50, 110);
+    var bxL = 120 + Math.min(r.u, g0) * s + r.pen * s * mag;
+    x.strokeStyle = cssv("--blue"); x.lineWidth = 3; x.beginPath(); x.moveTo(20, by + 30); for (var i = 1; i < 12; i++) x.lineTo(20 + (bxL - 20) * i / 12, by + 30 + (i % 2 ? -10 : 10)); x.lineTo(bxL, by + 30); x.stroke();
+    x.fillStyle = cssv("--mint"); x.globalAlpha = .85; x.fillRect(bxL, by, bw, 60); x.globalAlpha = 1;
+    var over = bxL + bw - (120 + g0 * s + bw); if (over > 0) { x.fillStyle = cssv("--coral"); x.fillRect(wallX, by, Math.min(over, 46), 60); }
+    x.fillStyle = cssv("--fg"); x.font = "600 12px " + cssv("--text"); x.textAlign = "center"; if (r.pen > 0) x.fillText("overlap ×" + mag, wallX + 25, by + 80);
+    $("n1").textContent = r.pen > 0 ? (r.pen < 0.001 ? sci(r.pen, 1) : r.pen.toFixed(4)) + " mm" : "none"; $("n2").textContent = r.Fc.toFixed(3) + " kN";
+    var ratio = r.pen > 0 ? (k + kp) / k : 1; $("n3").textContent = r.pen > 0 ? (ratio >= 1000 ? sci(ratio, 0) : ratio.toFixed(0)) : "1"; $("n4").textContent = "about " + Math.log10(ratio).toFixed(0);
+    var m = $("m");
+    m.textContent = F <= k * g0 ? "The block doesn't reach the wall, so contact does nothing." : kp <= 10 ? "Soft penalty: easy to solve, but the block visibly sinks into the wall." : kp >= 1e5 ? "Very stiff penalty: tiny overlap, but a badly mixed stiffness matrix." : "A middle-of-the-road penalty.";
+  }
+  $("F").addEventListener("input", draw); $("kp").addEventListener("input", draw);
+  var rounds = augLag(1, 1, 3, 10, 7), shown = 1;
+  function tab() { $("tb").innerHTML = rounds.slice(0, shown).map(function (r, i) { return "<tr><td class=n>" + (i + 1) + "</td><td class=n>" + r.lam.toFixed(4) + "</td><td class=n>" + (r.pen < 0.001 ? sci(r.pen, 2) : r.pen.toFixed(4)) + "</td></tr>"; }).join(""); }
+  $("ag").addEventListener("click", function () { if (shown < rounds.length) { shown++; tab(); } });
+  $("a0").addEventListener("click", function () { shown = 1; tab(); });
+  addEventListener("resize", draw); draw(); tab();
+  quiz([
+    ["Why can't a nonlinear FE problem be solved with one solve of K u = f?", ["The stiffness depends on the displacement, which isn't known yet", "K is always singular", "The load changes with time"], 0, "So we guess, check the residual and improve the guess."],
+    ["Newton's method converges quadratically. What does that look like?", ["The error halves every step", "The number of correct digits roughly doubles every step", "It always takes exactly two steps"], 1, "Remember 2, 0.25, 0.019, 0.00013, 0.000000007."],
+    ["What's the trade-off with modified Newton?", ["Cheaper steps, but more of them, and it can diverge", "A more accurate final answer", "It only works for linear problems"], 0, "It reuses the first tangent, like SPAM reuses M."],
+    ["A full-load Newton solve fails. What's the usual cure?", ["Apply the load in smaller increments, cutting back when one fails", "Use a coarser mesh", "Loosen the convergence tolerance until it passes"], 0, "Loosening tolerances only hides the imbalance."],
+    ["A part rotates rigidly by 30 degrees. What does small-strain theory report?", ["Zero strain", "About 13% fake shrinking", "An infinite strain"], 1, "1 − cos 30° = 0.134. Green–Lagrange strain correctly gives zero."],
+    ["Why does load control fail at the top of the arch's curve?", ["The tangent stiffness is zero there, and beyond it there's no balanced shape nearby", "The bars break", "The mesh is too coarse"], 0, "Displacement control or arc-length methods can follow the curve past the peak."],
+    ["In a return mapping, what comes first?", ["An elastic trial stress, then a correction back to the yield limit", "A plastic guess, then an elastic correction", "A contact check"], 0, "Predict elastically, check the yield limit, correct if needed."],
+    ["A penalty contact with a very soft penalty spring gives what?", ["Large overlap between the surfaces", "A badly mixed stiffness matrix", "Friction"], 0, "Soft penalties are easy to solve but let surfaces sink into each other."]
+  ], "quiz", "score");
+})();
+</script>

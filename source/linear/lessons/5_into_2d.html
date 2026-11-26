@@ -1,0 +1,129 @@
+<header>
+  <div class="ep">Lesson 5</div>
+  <h1>Into 2D</h1>
+  <p class="lede">The same recipe as the spring chain, now for a real element with corners that move in x and y.</p>
+</header>
+<section>
+  <h2>Three kinds of strain</h2>
+  <p>In 2D a small square of material can stretch in x, stretch in y, and change its right angles. Those are the three strains.</p>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Strain</th><th scope="col">Formula</th><th scope="col">In plain words</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">&epsilon;<sub>xx</sub></th><td>&part;u<sub>x</sub>/&part;x</td><td>How much it stretches sideways</td></tr>
+      <tr><th scope="row">&epsilon;<sub>yy</sub></th><td>&part;u<sub>y</sub>/&part;y</td><td>How much it stretches up and down</td></tr>
+      <tr><th scope="row">&gamma;<sub>xy</sub></th><td>&part;u<sub>x</sub>/&part;y + &part;u<sub>y</sub>/&part;x</td><td>How much the right angle closes up (shear)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section>
+  <h2>The recipe for my stiffness</h2>
+  <elle>I have 4 nodes, each moving in x and y, so 8 numbers describe me. Three small matrices turn those 8 numbers into my stiffness. Every 2D and 3D solid element uses the same recipe.</elle>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Matrix</th><th scope="col">Does what</th><th scope="col">Built from</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">B (3 &times; 8)</th><td>Turns node displacements into strains: &epsilon; = B u</td><td>Derivatives of the shape functions</td></tr>
+      <tr><th scope="row">D (3 &times; 3)</th><td>Turns strains into stresses: &sigma; = D &epsilon;</td><td>The material: E and Poisson's ratio &nu;</td></tr>
+      <tr><th scope="row">K<sub>e</sub> (8 &times; 8)</th><td>Turns node displacements into node forces</td><td>K<sub>e</sub> = &int; B<sup>T</sup> D B dA</td></tr>
+    </tbody>
+  </table></div>
+  <p>The integral is worked out at a few <b>Gauss points</b> inside the element instead of exactly. A 4-node element normally uses 2 &times; 2 = 4 points. You saw them as dots in Lesson 4.</p>
+</section>
+<section>
+  <h2>Your turn: the 8 ways I can move</h2>
+  <p>With 8 numbers, I can move in 8 independent ways. Pick one and see how much energy it stores in me. All the numbers come from my real stiffness matrix, with E = 1 and &nu; = 0.3.</p>
+  <div class="lab">
+    <div class="ctrl" id="modes"></div>
+    <div class="ctrl"><button id="r4" type="button" aria-pressed="true">2 &times; 2 Gauss points</button><button id="r1" type="button" aria-pressed="false">1 Gauss point</button></div>
+    <div class="row"><div class="tile"><canvas id="el" role="img" aria-label="The element moving in the chosen way"></canvas>The element, moving. Dots are Gauss points, bright when they feel strain.</div><div class="tile"><canvas id="bars" role="img" aria-label="Energy stored by each of the 8 movements"></canvas>Energy stored by each movement</div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>The first three movements store no energy at all. They are the <b>rigid body modes</b>: sliding and turning don't deform me, so they shouldn't cost anything. Now switch to 1 Gauss point and look at the two bending movements. Their energy drops to zero! With only one point, at my centre, I can't feel them. These fake zero-energy movements are called <b>hourglass modes</b>, after their shape. Keep them in mind for the next lesson.</elle>
+</section>
+<section>
+  <h2>Why Gauss points work so well</h2>
+  <p>Gauss points are placed so that a few of them integrate polynomials exactly. With n points you get any polynomial up to degree 2n &minus; 1 exactly. Try integrating (1 + x)<sup>p</sup> from &minus;1 to 1.</p>
+  <div class="lab">
+    <label class="s" for="p">Polynomial degree p <input id="p" type="range" min="0" max="7" value="3"><output id="po"></output></label>
+    <div class="wrap"><table><thead><tr><th scope="col">Points</th><th scope="col" class="n">Gauss answer</th><th scope="col" class="n">Exact answer</th><th scope="col">Exact?</th></tr></thead><tbody id="gt"></tbody></table></div>
+  </div>
+</section>
+<py t="my stiffness matrix has 3 zero-energy modes">
+import numpy as np
+def B(xi, eta):                       # unit square, so d/dx = 2 d/dxi
+    dN = 0.5 * np.array([[-(1 - eta), 1 - eta, 1 + eta, -(1 + eta)],
+                         [-(1 - xi), -(1 + xi), 1 + xi, 1 - xi]])
+    Bm = np.zeros((3, 8))
+    Bm[0, 0::2] = dN[0]; Bm[1, 1::2] = dN[1]; Bm[2, 0::2] = dN[1]; Bm[2, 1::2] = dN[0]
+    return Bm
+E, nu = 1.0, 0.3
+D = E / (1 - nu**2) * np.array([[1, nu, 0], [nu, 1, 0], [0, 0, (1 - nu) / 2]])
+g = 1 / np.sqrt(3)
+K = sum(B(a, b).T @ D @ B(a, b) * 0.25 for a in (-g, g) for b in (-g, g))
+print(np.round(np.linalg.eigvalsh(K), 4) + 0)
+---
+[0.     0.     0.     0.4945 0.4945 0.7692 0.7692 1.4286]
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>2D strain has three parts: two stretches and a shear.</li>
+    <li>Every solid element follows the same recipe: <b>K<sub>e</sub> = &int; B<sup>T</sup> D B dA</b>.</li>
+    <li>The integral is evaluated at <b>Gauss points</b>. n points are exact up to degree 2n &minus; 1.</li>
+    <li>A healthy element has exactly 3 zero-energy modes in 2D. Extra ones are <b>hourglass modes</b>.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var sq = [[0, 0], [1, 0], [1, 1], [0, 1]], rule = "full", sel = 6, t0 = performance.now();
+  function v(f) { var u = []; sq.forEach(function (p) { var d = f(p[0] - .5, p[1] - .5); u.push(d[0], d[1]); }); var n = Math.sqrt(u.reduce(function (s, a) { return s + a * a; }, 0)); return u.map(function (a) { return a / n; }); }
+  var M = [["Slide right", v(function () { return [1, 0]; })], ["Slide up", v(function () { return [0, 1]; })], ["Turn", v(function (x, y) { return [-y, x]; })],
+    ["Stretch x", v(function (x) { return [x, 0]; })], ["Stretch y", v(function (x, y) { return [0, y]; })], ["Shear", v(function (x, y) { return [y, x]; })],
+    ["Bend in x", v(function (x, y) { return [4 * x * y, 0]; })], ["Bend in y", v(function (x, y) { return [0, 4 * x * y]; })]];
+  M.forEach(function (m, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = m[0]; b.setAttribute("aria-pressed", i === sel ? "true" : "false"); b.addEventListener("click", function () { sel = i; press(b, Array.from($("modes").children)); info(); }); $("modes").appendChild(b); });
+  function energy(K, u) { var e = 0; for (var i = 0; i < 8; i++) for (var j = 0; j < 8; j++) e += u[i] * K[i][j] * u[j]; return e / 2; }
+  function info() {
+    var K = q4K(sq, 1, 0.3, rule), E = M.map(function (m) { return energy(K, m[1]); }), mx = 0.75;
+    var g = fitCanvas($("bars"), 230), x = g.x, bw = (g.w - 20) / 8;
+    x.clearRect(0, 0, g.w, 230); x.font = "11px " + cssv("--mono"); x.textAlign = "center";
+    E.forEach(function (e, i) {
+      var h = Math.max(0, e) / mx * 160, z = e < 1e-12;
+      x.fillStyle = i === sel ? cssv("--coral") : cssv("--blue"); x.fillRect(10 + i * bw + 5, 185 - h, bw - 10, h);
+      if (z) { x.strokeStyle = x.fillStyle; x.lineWidth = 2; x.strokeRect(10 + i * bw + 5, 183, bw - 10, 2); }
+      x.fillStyle = cssv("--fg"); x.fillText(z ? "0" : e.toFixed(3), 10 + i * bw + bw / 2, 178 - h);
+      x.fillStyle = cssv("--muted"); x.fillText(String(i + 1), 10 + i * bw + bw / 2, 202);
+    });
+    x.textAlign = "left"; x.fillText("Movement number (as in the buttons)", 10, 224);
+    var e = E[sel], z = e < 1e-12, m = $("m");
+    m.style.color = z && sel > 2 ? "var(--coral)" : "";
+    m.textContent = sel < 3 ? "Zero energy, as it should be. Sliding and turning don't deform anything." : z ? "Zero energy for a real deformation! The single Gauss point at the centre feels no strain. That's an hourglass mode." : "This movement deforms me, so it stores energy: " + e.toFixed(4) + ".";
+  }
+  function anim(t) {
+    var g = fitCanvas($("el"), 230), x = g.x, s = Math.min(g.w, 230) * 0.42, ox = g.w / 2 - s / 2, oy = 115 + s / 2, a = Math.sin((t - t0) / 420) * 0.18, u = M[sel][1];
+    var P = function (i) { return [ox + (sq[i][0] + a * u[2 * i]) * s, oy - (sq[i][1] + a * u[2 * i + 1]) * s]; };
+    x.clearRect(0, 0, g.w, 230);
+    x.strokeStyle = cssv("--line"); x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeRect(ox, oy - s, s, s); x.setLineDash([]);
+    x.beginPath(); for (var i = 0; i < 4; i++) { var p = P(i); if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); } x.closePath();
+    x.fillStyle = cssv("--mint"); x.globalAlpha = .18; x.fill(); x.globalAlpha = 1; x.strokeStyle = cssv("--mint"); x.lineWidth = 3; x.stroke();
+    var pts = rule === "reduced" ? [[0, 0]] : [[G2[0], G2[0]], [G2[1], G2[0]], [G2[1], G2[1]], [G2[0], G2[1]]], D = Dmat(1, 0.3);
+    pts.forEach(function (q) {
+      var B = q4B(sq, q[0], q[1]).B, ep = [0, 0, 0], w = 0, k, j;
+      for (k = 0; k < 3; k++) for (j = 0; j < 8; j++) ep[k] += B[k][j] * u[j];
+      for (k = 0; k < 3; k++) for (j = 0; j < 3; j++) w += ep[k] * D[k][j] * ep[j];
+      var n = q4N(q[0], q[1]).N, X = 0, Y = 0; for (k = 0; k < 4; k++) { var pp = P(k); X += n[k] * pp[0]; Y += n[k] * pp[1]; }
+      x.fillStyle = w > 1e-9 ? cssv("--sun") : cssv("--muted"); x.beginPath(); x.arc(X, Y, w > 1e-9 ? 8 : 5, 0, 7); x.fill();
+    });
+    for (i = 0; i < 4; i++) { var p2 = P(i); x.fillStyle = cssv("--fg"); x.beginPath(); x.arc(p2[0], p2[1], 6, 0, 7); x.fill(); }
+    requestAnimationFrame(anim);
+  }
+  $("r4").addEventListener("click", function () { rule = "full"; press(this, [$("r1")]); info(); });
+  $("r1").addEventListener("click", function () { rule = "reduced"; press(this, [$("r4")]); info(); });
+  var GP = { 1: [[0, 2]], 2: [[-1 / Math.sqrt(3), 1], [1 / Math.sqrt(3), 1]], 3: [[-Math.sqrt(.6), 5 / 9], [0, 8 / 9], [Math.sqrt(.6), 5 / 9]] };
+  function gauss() {
+    var p = +$("p").value, ex = Math.pow(2, p + 1) / (p + 1), h = ""; $("po").textContent = p;
+    [1, 2, 3].forEach(function (n) { var s = 0; GP[n].forEach(function (q) { s += q[1] * Math.pow(1 + q[0], p); }); var ok = Math.abs(s - ex) < 1e-9 * ex; h += "<tr><td>" + n + "</td><td class=n>" + s.toFixed(6) + "</td><td class=n>" + ex.toFixed(6) + "</td><td class='" + (ok ? "good" : "bad") + "'>" + (ok ? "Yes" : "No, needs degree " + p + " but " + n + " points reach " + (2 * n - 1)) + "</td></tr>"; });
+    $("gt").innerHTML = h;
+  }
+  $("p").addEventListener("input", gauss);
+  addEventListener("resize", info); info(); gauss(); requestAnimationFrame(anim);
+})();
+</script>

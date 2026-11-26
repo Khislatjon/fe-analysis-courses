@@ -1,0 +1,105 @@
+<header>
+  <div class="ep">Lesson 3</div>
+  <h1>Small Steps</h1>
+  <p class="lede">Newton only works well from a nearby guess. So solvers apply the load a little at a time, and back off when a step fails.</p>
+</header>
+<section>
+  <h2>Crushing a foam block</h2>
+  <p>Squash a foam block and its curve has three parts. First it's stiff and springy. Then the cells buckle and it squashes a lot for almost no extra force, called the <b>plateau</b>. Finally the cells are squashed flat and it stiffens sharply, called <b>densification</b>. Trabecular bone under compression behaves in a similar way. This made-up foam is fully squashed at 80% strain.</p>
+  <canvas id="fc" role="img" aria-label="The foam's stress against strain"></canvas>
+</section>
+<section>
+  <h2>Your turn: the whole load at once</h2>
+  <p>We want the strain under 3 MPa. Newton starts from zero, unloaded, and tries to reach 3 MPa in one go.</p>
+  <div class="lab">
+    <div class="ctrl"><button id="g1" class="go" type="button">Next Newton guess</button><button id="g0" type="button">Start again</button></div>
+    <canvas id="nc" role="img" aria-label="Newton guesses on the foam curve"></canvas>
+    <div class="msg" id="m1" aria-live="polite"></div>
+  </div>
+  <elle>The first guess uses my steep starting stiffness, so it only reaches 15% strain. There I'm on the plateau, where the tangent is almost flat. Following a nearly flat tangent up to 3 MPa throws the next guess to a strain of 846%. The foam would have to be squashed to less than nothing. A real solver stops here, because an element would turn inside out.</elle>
+</section>
+<section>
+  <h2>Your turn: automatic steps</h2>
+  <p>Now let the solver apply the load in <b>increments</b>. Each increment starts from the last balanced state. If Newton fails within 10 iterations, or makes an impossible guess, the solver <b>cuts back</b> to half the increment and tries again. After an easy increment, 4 iterations or fewer, it grows the next one by 1.5 times.</p>
+  <div class="lab">
+    <div class="ctrl"><button id="a1" class="go" type="button">Next attempt</button><button id="a2" type="button">Run them all</button><button id="a0" type="button">Start again</button></div>
+    <canvas id="ac" role="img" aria-label="Accepted increments on the foam curve"></canvas>
+    <div class="wrap"><table><thead><tr><th scope="col" class="n">Attempt</th><th scope="col" class="n">Load tried</th><th scope="col" class="n">Iterations</th><th scope="col">Result</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="msg" id="m2" aria-live="polite"></div>
+  </div>
+  <elle>Two cutbacks, then success at a quarter of the load. Look at the fifth attempt. The load only rises from 0.75 to 1.31 MPa, but the strain jumps from 5% to 57%. Under a growing load, the solver leaps right across the plateau. If you need the plateau itself, you must control the displacement instead. That's Lesson 5.</elle>
+</section>
+<section>
+  <h2>When is an increment "converged"?</h2>
+  <p>A solver can't wait for an exact zero. It checks numbers against tolerances you can usually change.</p>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><th scope="row">Force check</th><td>The largest residual force is a small fraction of the typical force in the model.</td></tr>
+      <tr><th scope="row">Displacement check</th><td>The last correction &Delta;u is a small fraction of the displacement in this increment.</td></tr>
+      <tr><th scope="row">Energy check</th><td>Some solvers also check that R &middot; &Delta;u, the work of the imbalance, is tiny.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Loosening tolerances to get a model to "converge" is risky. It only hides the imbalance. Fix the cause instead: smaller increments, a better mesh, a missing support, or a material model with a wrong tangent.</p>
+</section>
+<section>
+  <h2>Other reasons for small steps</h2>
+  <ul class="keys">
+    <li><b>History matters.</b> A material that yields, like bone in Lesson 7, depends on the path the load took. Big steps skip the path.</li>
+    <li><b>You see the whole curve.</b> Each accepted increment is one point on the load&ndash;displacement curve, which is often the result you want.</li>
+    <li><b>Contact changes.</b> Surfaces that touch or separate inside one big step confuse Newton. Lesson 8 shows why.</li>
+  </ul>
+  <real t="steps, increments and cutbacks">In Abaqus, an analysis <b>step</b> is split into <b>increments</b>, and each increment is solved with Newton <b>iterations</b>. With automatic incrementation, a failed increment is cut back and retried, and increments that converge easily are allowed to grow. Ansys uses the words substeps and bisection for the same ideas. The message file or solver log lists every attempt, just like the table above, and it's the first place to look when a run fails.</real>
+</section>
+<py t="the full-load attempt">
+import numpy as np
+E, sp, B, ed = 20.0, 1.0, 0.05, 0.8            # made-up foam, MPa
+f = lambda e: sp * np.tanh(E * e / sp) + B * (e / (ed - e))**2
+k = lambda e: E / np.cosh(E * e / sp)**2 + 2 * B * (e / (ed - e)) * ed / (ed - e)**2
+e = 0.0
+for i in range(2):
+    e = e + (3.0 - f(e)) / k(e)
+    print(f"guess {i + 1}: strain = {e:.3f}")
+---
+guess 1: strain = 0.150
+guess 2: strain = 8.458
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Apply the load in <b>increments</b>, each one solved by Newton iterations.</li>
+    <li>When an increment fails, <b>cut back</b> and retry. Grow the increment after easy ones.</li>
+    <li>Convergence is judged by force, displacement and sometimes energy tolerances.</li>
+    <li>Under load control, a solver jumps across plateaus. It can't follow a curve that goes flat or turns down.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var curve = []; for (var k = 0; k <= 300; k++) { var e = 0.78 * k / 300; curve.push([e, FOAM.f(e)]); }
+  var base = { x: [0, 0.8], y: [0, 3.5], xt: [0, [0.2, "20%"], [0.4, "40%"], [0.6, "60%"], [0.8, "80%"]], yt: [0, 1, 2, 3], xlabel: "Strain" };
+  function fc() { plot($("fc"), 200, [{ color: cssv("--blue"), d: curve, w: 3 }, { color: cssv("--line"), d: [[0.8, 0], [0.8, 3.5]], dash: [4, 4], w: 2 }], Object.assign({ legend: [[cssv("--blue"), "Stress (MPa)"], [cssv("--line"), "Fully squashed", [4, 4]]] }, base)); }
+  var full = FOAM.newton(3, 0, 10), shown = 1;
+  function nc() {
+    var S = [{ color: cssv("--blue"), d: curve, w: 3 }, { color: cssv("--coral"), d: [[0, 3], [0.8, 3]], dash: [6, 4], w: 2 }], dots = [], p = full.path.slice(0, shown);
+    for (var i = 0; i < p.length - 1; i++) S.push({ color: cssv("--sun"), d: [[p[i], FOAM.f(p[i])], [p[i + 1], 3]], w: 2.5 });
+    p.forEach(function (e, i) { if (e < 0.8) dots.push({ x: e, y: FOAM.f(e), color: i === p.length - 1 ? cssv("--coral") : cssv("--fg"), r: 6, ring: true }); });
+    plot($("nc"), 240, S, Object.assign({ dots: dots, legend: [[cssv("--blue"), "Foam"], [cssv("--coral"), "Target 3 MPa", [6, 4]], [cssv("--sun"), "Newton tangent"]] }, base));
+    var last = p[p.length - 1], m = $("m1");
+    m.style.color = last >= 0.8 ? "var(--coral)" : "";
+    m.textContent = shown === 1 ? "Start: zero strain, zero stress." : last >= 0.8 ? "Guess " + (shown - 1) + ": strain " + (last * 100).toFixed(0) + "%. That's past fully squashed, so the solver gives up." : "Guess " + (shown - 1) + ": strain " + (last * 100).toFixed(1) + "%, stress " + FOAM.f(last).toFixed(3) + " MPa.";
+  }
+  $("g1").addEventListener("click", function () { if (shown < full.path.length) { shown++; nc(); } });
+  $("g0").addEventListener("click", function () { shown = 1; nc(); });
+  var log = FOAM.auto(3, 1, 10), seen = 0, timer;
+  function ac() {
+    var acc = [[0, 0]], rows = "";
+    log.slice(0, seen).forEach(function (l, i) { if (l.ok) acc.push([l.e, FOAM.f(l.e)]); rows += "<tr><td class=n>" + (i + 1) + "</td><td class=n>" + (l.at * 3).toFixed(2) + " MPa</td><td class=n>" + l.its + "</td><td class='" + (l.ok ? "good" : "bad") + "'>" + (l.ok ? "Accepted, strain " + (l.e * 100).toFixed(1) + "%" : l.why === "impossible" ? "Impossible guess: cut back" : "Too many iterations: cut back") + "</td></tr>"; });
+    plot($("ac"), 240, [{ color: cssv("--blue"), d: curve, w: 3 }, { color: cssv("--mint"), d: acc, w: 2, dots: 5 }], Object.assign({ legend: [[cssv("--blue"), "Foam"], [cssv("--mint"), "Accepted increments"]] }, base));
+    $("tb").innerHTML = rows || "<tr><td colspan=4>Press Next attempt.</td></tr>";
+    $("m2").textContent = seen === log.length ? "Done: 3 MPa reached in " + log.filter(function (l) { return l.ok; }).length + " increments, after " + log.filter(function (l) { return !l.ok; }).length + " cutbacks. Final strain " + (log[log.length - 1].e * 100).toFixed(1) + "%." : "";
+  }
+  $("a1").addEventListener("click", function () { if (seen < log.length) { seen++; ac(); } });
+  $("a2").addEventListener("click", function () { clearInterval(timer); timer = setInterval(function () { if (seen < log.length) { seen++; ac(); } else clearInterval(timer); }, 450); });
+  $("a0").addEventListener("click", function () { clearInterval(timer); seen = 0; ac(); });
+  addEventListener("resize", function () { fc(); nc(); ac(); }); fc(); nc(); ac();
+})();
+</script>

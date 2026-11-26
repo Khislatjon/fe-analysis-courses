@@ -1,0 +1,98 @@
+<header>
+  <div class="ep">Lesson 5</div>
+  <h1>The Snapping Arch</h1>
+  <p class="lede">Some structures reach a peak load and then get weaker. Pushing with a force can't follow them past the peak. Pushing with a displacement can.</p>
+</header>
+<section>
+  <h2>A clicker toy</h2>
+  <p>Press the middle of a shallow arch, like a clicker toy or the button on a jar lid. It resists, then suddenly gives way and pops to the other side. Our arch is two straight bars, each 100 mm across and rising 25 mm, joined at the top. The bars are made up, with EA = 1000 N.</p>
+  <elle>As the top moves down, the bars get shorter, so they push back. But they also flatten, so their push points more sideways and less upward. At some point the flattening wins, and the arch carries <b>less</b> load as it moves further. The tangent stiffness becomes zero and then negative.</elle>
+</section>
+<section>
+  <h2>Your turn: push it two ways</h2>
+  <p>Push with a growing force (<b>load control</b>), or move the top down a bit more each time (<b>displacement control</b>). Watch the dots on the curve.</p>
+  <div class="lab">
+    <div class="ctrl"><button id="lc" class="go" type="button">Load control: add 0.5 N</button><button id="dc" type="button">Displacement control: push 2 mm more</button><button id="rs" type="button">Start again</button></div>
+    <canvas id="ar" role="img" aria-label="The two-bar arch with its top pushed down"></canvas>
+    <canvas id="pc" role="img" aria-label="Load against deflection, with the path you have taken"></canvas>
+    <div class="nums"><div class="num">Load<span id="n1"></span></div><div class="num">Deflection<span id="n2"></span></div><div class="num">Tangent stiffness<span id="n3"></span></div><div class="num">Newton iterations<span id="n4"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>With load control, everything is fine up to the peak, 5.66 N at 10.7 mm. One more step and there's no balanced shape nearby, so Newton fails. A real arch jumps through to the far side. That's <b>snap-through</b>. With displacement control, the top moves 2 mm at a time and the load is just measured, so you can follow the whole curve, even where the load is negative and you'd have to pull up to hold the arch in place.</elle>
+</section>
+<section>
+  <h2>Limit points and how to pass them</h2>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Method</th><th scope="col">Controls</th><th scope="col">Passes a peak load?</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Load control</th><td>The force</td><td>No. K<sub>t</sub> is zero at the peak, and beyond it there's no nearby answer.</td></tr>
+      <tr><th scope="row">Displacement control</th><td>One displacement</td><td>Yes, as long as that displacement keeps growing along the curve.</td></tr>
+      <tr><th scope="row">Arc-length (Riks)</th><td>The distance moved along the curve</td><td>Yes, even when both force and displacement turn back, called snap-back.</td></tr>
+    </tbody>
+  </table></div>
+  <p>The peak is called a <b>limit point</b>. At a limit point the tangent stiffness matrix becomes singular, like the unsupported spring chain in the linear course. A <b>linear buckling</b> analysis tries to predict this load from the starting stiffness alone. It's a quick estimate. For shallow arches, foams and struts that aren't perfectly straight it can be too optimistic, which is why a nonlinear analysis that follows the curve is the safer check.</p>
+  <elle>Foams and trabecular bone behave like a field of tiny arches. After the peak, struts buckle and the load can drop. Lab tests of these materials are usually run in displacement control for exactly this reason, so the testing machine can follow the curve. Simulations of them need the same.</elle>
+  <real t="following the curve">In Abaqus, the arc-length method is the Riks procedure. In Ansys it's the arc-length method. Both add the load level as one extra unknown and move a fixed distance along the curve each increment. Displacement control simply means prescribing a displacement instead of applying a force, which works in any code when you know which point to drive.</real>
+</section>
+<py t="finding the limit load">
+import numpy as np
+a, h, EA = 100.0, 25.0, 1000.0                   # mm, mm, N
+L0 = np.hypot(a, h)
+def P(w):                                        # force needed to hold the top down by w
+    l = np.hypot(a, h - w)
+    return 2 * EA * (L0 - l) / L0 * (h - w) / l
+w = np.linspace(0, h, 100001)
+i = np.argmax(P(w))
+print(f"limit load {P(w[i]):.3f} N at w = {w[i]:.2f} mm")
+---
+limit load 5.659 N at w = 10.71 mm
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>At a <b>limit point</b>, the tangent stiffness is zero and the structure starts to get weaker.</li>
+    <li>Load control can't pass a limit point. In reality the structure <b>snaps through</b>.</li>
+    <li>Displacement control follows the curve past the peak. Arc-length methods handle snap-back too.</li>
+    <li>Treat linear buckling loads as estimates. Follow the real curve for anything that matters.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var A = arch(1, 0.25, 1000), path, w, P, mode, snapped;
+  function farBranch(target) { var lo = 0.5, hi = 0.9; for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (A.P(m) < target) lo = m; else hi = m; } return (lo + hi) / 2; }
+  function reset() { path = [[0, 0, "s"]]; w = 0; P = 0; mode = null; snapped = null; $("m").textContent = ""; $("m").style.color = ""; $("n4").textContent = "—"; view(); }
+  $("lc").addEventListener("click", function () {
+    if (mode === "d") reset(); mode = "l";
+    var target = P + 0.5, r = newton1(A.P, A.K, target, w, { tol: 1e-9, max: 30 }), m = $("m");
+    if (r.ok) { w = r.u; P = target; path.push([w, P, "l"]); $("n4").textContent = r.path.length - 1; m.style.color = ""; m.textContent = w > 0.5 ? "On the far side now. The bars are stretched, and the arch gets stiffer and stiffer." : "Balanced at " + P.toFixed(1) + " N."; }
+    else { var w2 = farBranch(target); snapped = [w, P, w2]; w = w2; P = target; path.push([w, P, "l"]); $("n4").textContent = "failed"; m.style.color = "var(--coral)"; m.textContent = "Newton failed: past the peak there's no balanced shape nearby. A real arch snaps through, here jumping to " + (w * 100).toFixed(1) + " mm."; }
+    view();
+  });
+  $("dc").addEventListener("click", function () {
+    if (mode === "l") reset(); mode = "d";
+    if (w >= 0.64) { $("m").textContent = "That's far enough for this lab."; return; }
+    w = Math.round((w + 0.02) * 100) / 100; P = A.P(w); path.push([w, P, "d"]); $("n4").textContent = "none needed";
+    var m = $("m"); m.style.color = "";
+    m.textContent = Math.abs(P) < 1e-6 && w > 0.4 ? "Zero load again: the arch is fully flipped, and the bars are back to their original length." : A.K(w) < 0 && P > 0 ? "Past the peak: the arch now carries less load as it moves. Load control could never get here." : P < 0 ? "Negative load: the arch would pop through by itself, so you must pull up to hold it here." : w > 0.5 ? "Inverted and stretched: it stiffens again." : "Following the curve.";
+    view();
+  });
+  $("rs").addEventListener("click", reset);
+  function view() {
+    var g = fitCanvas($("ar"), 170), x = g.x, s = (g.w - 60) / 2.2, cx = g.w / 2, by = 55, top = [cx, by - (0.25 - w) * s * 1.6];
+    x.clearRect(0, 0, g.w, 170);
+    x.strokeStyle = cssv("--line"); x.lineWidth = 2; x.setLineDash([5, 5]); x.beginPath(); x.moveTo(cx - s, by); x.lineTo(cx, by - 0.25 * s * 1.6); x.lineTo(cx + s, by); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = cssv("--blue"); x.lineWidth = 5; x.beginPath(); x.moveTo(cx - s, by); x.lineTo(top[0], top[1]); x.lineTo(cx + s, by); x.stroke();
+    [cx - s, cx + s].forEach(function (px) { x.fillStyle = cssv("--muted"); x.beginPath(); x.moveTo(px, by); x.lineTo(px - 10, by + 14); x.lineTo(px + 10, by + 14); x.closePath(); x.fill(); });
+    x.fillStyle = cssv("--fg"); x.beginPath(); x.arc(top[0], top[1], 7, 0, 7); x.fill();
+    if (Math.abs(P) > 1e-9) { var d = P > 0 ? 1 : -1, len = 14 + Math.abs(P) * 5; x.strokeStyle = x.fillStyle = cssv("--coral"); x.lineWidth = 3; x.beginPath(); x.moveTo(top[0], top[1] - d * (len + 10)); x.lineTo(top[0], top[1] - d * 12); x.stroke(); x.beginPath(); x.moveTo(top[0], top[1] - d * 9); x.lineTo(top[0] - 6, top[1] - d * 19); x.lineTo(top[0] + 6, top[1] - d * 19); x.fill(); }
+    var c = []; for (var k = 0; k <= 300; k++) { var ww = 0.65 * k / 300; c.push([ww * 100, A.P(ww)]); }
+    var S = [{ color: cssv("--line"), d: c, w: 3 }];
+    if (snapped) S.push({ color: cssv("--coral"), d: [[snapped[0] * 100, snapped[1]], [snapped[2] * 100, snapped[1] + 0.5]], dash: [6, 4], w: 2 });
+    var dots = path.map(function (p, i) { return { x: p[0] * 100, y: p[1], color: p[2] === "d" ? cssv("--mint") : p[2] === "l" ? cssv("--sun") : cssv("--fg"), r: i === path.length - 1 ? 7 : 4.5, ring: i === path.length - 1 }; });
+    plot($("pc"), 260, S, { x: [0, 65], y: [-7, 9], xt: [0, [10.7, "10.7"], 25, 50], yt: [-5, 0, [5.66, "5.66"]], xlabel: "Deflection of the top (mm)", legend: [[cssv("--line"), "True curve"], [cssv("--sun"), "Load control"], [cssv("--mint"), "Displacement control"]], dots: dots });
+    $("n1").textContent = fmt(P, 2) + " N"; $("n2").textContent = (w * 100).toFixed(1) + " mm";
+    var K = A.K(w) / 100; $("n3").textContent = (Math.abs(K) < 0.005 ? "about 0" : fmt(K, 2)) + " N/mm";
+  }
+  addEventListener("resize", view); reset();
+})();
+</script>

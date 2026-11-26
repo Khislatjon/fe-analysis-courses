@@ -1,0 +1,100 @@
+<header>
+  <div class="ep">Lesson 1</div>
+  <h1>The Spring Chain</h1>
+  <p class="lede">Finite element analysis answers one question: when you load a part, how far does each point move?</p>
+</header>
+<section>
+  <h2>Cut it into pieces</h2>
+  <elle>A real part, like a bone or an implant, has a shape that is far too complicated to solve in one go. So we cut it into small, simple pieces called <b>elements</b>. Each piece only has to behave in a very simple way. Neighbouring pieces share points called <b>nodes</b>, and that's how they hold together.</elle>
+  <p>The unknowns in an FE model are the movements of the nodes, called <b>displacements</b>. Once we know them, we know how much every element stretched. That gives the strain, and from the strain we get the stress.</p>
+</section>
+<section>
+  <h2>Your turn: pull a tapered rod</h2>
+  <p>This rod is 100 mm long. Its cross-section shrinks from 10 mm&sup2; at the fixed end to 5 mm&sup2; at the tip, a bit like a tapered pin. The material has a Young's modulus E of 100 GPa, and we pull the tip with 1 kN. Cut the rod into more pieces and watch the answer.</p>
+  <div class="lab">
+    <label class="s" for="n">Number of elements <input id="n" type="range" min="1" max="16" value="1"><output id="no"></output></label>
+    <canvas id="rod" role="img" aria-label="The tapered rod cut into elements, each drawn with its average width"></canvas>
+    <canvas id="pu" role="img" aria-label="Displacement along the rod: exact curve and FE answer"></canvas>
+    <div class="nums"><div class="num">FE tip movement<span id="t1"></span></div><div class="num">Exact tip movement<span id="t2"></span></div><div class="num">Error<span id="t3"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>Each element pretends its cross-section is constant and uses its average area. That's the blocky shape in the top picture. With one element the tip movement is 3.8% too small. With 8 elements it's only 0.07% off. More elements, better answer. This leads to the most important habit in FE: <b>check that a finer mesh no longer changes the answer</b>.</elle>
+</section>
+<section>
+  <h2>Each element is a spring</h2>
+  <p>A short piece of rod behaves exactly like a spring. Pull it with a force f and it stretches by f &divide; k. Its stiffness k comes from three things you already know.</p>
+  <div class="f">k = E &times; A &divide; L &nbsp;&nbsp;&nbsp; f = k &times; (u&#8322; &minus; u&#8321;)</div>
+  <p>Here u&#8321; and u&#8322; are the displacements of the element's two nodes, so u&#8322; &minus; u&#8321; is how much it stretched. A stiff material, a fat element or a short element all give a big k.</p>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Element</th><th scope="col" class="n">Length (mm)</th><th scope="col" class="n">Average area (mm&sup2;)</th><th scope="col" class="n">k (kN/mm)</th><th scope="col" class="n">Stretch (mm)</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <p>The elements sit in a line, so each one carries the full 1 kN and their stretches add up to the tip movement. In a real part, elements connect in many directions at once. That needs a proper bookkeeping method, which is the big matrix in the next lesson.</p>
+</section>
+<section>
+  <h2>The words you need</h2>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><th scope="row">Element</th><td>One small, simple piece of the part.</td></tr>
+      <tr><th scope="row">Node</th><td>A point shared by neighbouring elements. Displacements live here.</td></tr>
+      <tr><th scope="row">Mesh</th><td>All the elements and nodes together.</td></tr>
+      <tr><th scope="row">Degree of freedom</th><td>One way a node can move. A node in this rod has 1, a node in 2D has 2 (x and y), and a node in 3D has 3.</td></tr>
+      <tr><th scope="row">Stiffness</th><td>How much force it takes to cause one unit of displacement.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<py t="the same rod with 4 elements">
+import numpy as np
+E, L, F, n = 100e3, 100.0, 1000.0, 4         # MPa, mm, N, elements
+A = lambda x: 10 * (1 - 0.5 * x / L)          # area in mm^2, from 10 down to 5
+h = L / n
+k = [E * (A(i * h) + A((i + 1) * h)) / 2 / h for i in range(n)]   # N/mm
+u = np.cumsum([F / ki for ki in k])           # springs in a line all carry F
+print("FE tip   :", round(u[-1], 5), "mm")
+print("exact tip:", round(2 * np.log(2) * F * L / (E * 10), 5), "mm")
+---
+FE tip   : 0.13824 mm
+exact tip: 0.13863 mm
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>FE cuts a part into small <b>elements</b> joined at <b>nodes</b>.</li>
+    <li>The unknowns are the node <b>displacements</b>. Strain and stress come after.</li>
+    <li>Each element behaves like a simple spring, with k = EA &divide; L.</li>
+    <li>More elements usually gives a better answer, so always check by refining.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var E = 100e3, L = 100, F = 1000, A = function (x) { return 10 * (1 - 0.5 * x / L); };
+  var exact = function (x) { return F / (E * 10) * -2 * L * Math.log(1 - 0.5 * x / L); };
+  function draw() {
+    var n = +$("n").value, u = bar1D(n, L, function (x) { return E * A(x); }, function () { return 0; }, F), h = L / n;
+    $("no").textContent = n;
+    var g = fitCanvas($("rod"), 120), x = g.x, sx = (g.w - 40) / L, cy = 60, sa = 4.2;
+    x.clearRect(0, 0, g.w, 120);
+    x.fillStyle = cssv("--muted"); x.fillRect(8, 20, 8, 80);
+    for (var e = 0; e < n; e++) {
+      var a = (A(e * h) + A((e + 1) * h)) / 2;
+      x.fillStyle = e % 2 ? cssv("--mint") : cssv("--blue"); x.globalAlpha = .75;
+      x.fillRect(16 + e * h * sx, cy - a * sa / 2, h * sx, a * sa); x.globalAlpha = 1;
+    }
+    x.strokeStyle = cssv("--fg"); x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath();
+    x.moveTo(16, cy - A(0) * sa / 2); x.lineTo(16 + L * sx, cy - A(L) * sa / 2); x.moveTo(16, cy + A(0) * sa / 2); x.lineTo(16 + L * sx, cy + A(L) * sa / 2); x.stroke(); x.setLineDash([]);
+    x.fillStyle = cssv("--fg"); for (var i = 0; i <= n; i++) { x.beginPath(); x.arc(16 + i * h * sx, cy, 3.5, 0, 7); x.fill(); }
+    x.strokeStyle = x.fillStyle = cssv("--coral"); x.lineWidth = 3; x.beginPath(); x.moveTo(16 + L * sx, cy); x.lineTo(16 + L * sx + 20, cy); x.stroke();
+    x.beginPath(); x.moveTo(16 + L * sx + 24, cy); x.lineTo(16 + L * sx + 14, cy - 6); x.lineTo(16 + L * sx + 14, cy + 6); x.fill();
+    var ex = []; for (var k = 0; k <= 100; k++) ex.push([k, exact(k)]);
+    plot($("pu"), 200, [{ color: cssv("--blue"), d: ex }, { color: cssv("--coral"), d: u.map(function (v, i) { return [i * h, v]; }), dots: 4 }],
+      { x: [0, 100], y: [0, 0.15], xt: [0, 25, 50, 75, 100], yt: [0, [0.05, "0.05"], [0.1, "0.10"], [0.15, "0.15"]], xlabel: "Position along the rod (mm)", legend: [[cssv("--blue"), "Exact"], [cssv("--coral"), "FE"]] });
+    var t = u[n], ex2 = exact(L), err = (ex2 - t) / ex2 * 100;
+    $("t1").textContent = t.toFixed(5) + " mm"; $("t2").textContent = ex2.toFixed(5) + " mm"; $("t3").textContent = err.toFixed(err < 0.1 ? 3 : 2) + "%";
+    $("m").textContent = err < 0.1 ? "Under 0.1% off. That's converged for most purposes." : n === 1 ? "One element sees one average area." : "";
+    var rows = ""; if (n <= 8) for (e = 0; e < n; e++) { var aa = (A(e * h) + A((e + 1) * h)) / 2, kk = E * aa / h; rows += "<tr><td>" + (e + 1) + "</td><td class=n>" + h.toFixed(1) + "</td><td class=n>" + aa.toFixed(3) + "</td><td class=n>" + (kk / 1000).toFixed(2) + "</td><td class=n>" + (F / kk).toFixed(5) + "</td></tr>"; }
+    else rows = "<tr><td colspan=5>Move the slider to 8 or fewer to list every element.</td></tr>";
+    $("tb").innerHTML = rows;
+  }
+  $("n").addEventListener("input", draw); addEventListener("resize", draw); draw();
+})();
+</script>

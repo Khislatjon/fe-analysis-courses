@@ -1,0 +1,83 @@
+<header>
+  <div class="ep">Lesson 7</div>
+  <h1>How Fine Is Fine Enough?</h1>
+  <p class="lede">A mesh convergence study tells you when to stop refining. It also shows you which numbers you should never trust.</p>
+</header>
+<section>
+  <h2>A shelf bracket</h2>
+  <p>This steel L-bracket has arms 20 mm wide and 5 mm thick. Its top edge is bolted to a wall, and the end of its horizontal arm carries 500 N downward. We'll mesh it with square elements, halve their size again and again, and track three numbers.</p>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Number</th><th scope="col">Where</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Tip deflection</th><td>The average downward movement of the loaded end.</td></tr>
+      <tr><th scope="row">Stress away from the corner</th><td>The von Mises stress at one fixed point on the top of the horizontal arm, halfway along it.</td></tr>
+      <tr><th scope="row">Peak corner stress</th><td>The highest element stress next to the sharp inside corner.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section>
+  <h2>Your turn: refine the mesh</h2>
+  <div class="lab">
+    <div class="ctrl" id="lv"></div>
+    <canvas id="br" role="img" aria-label="The bracket coloured by von Mises stress"></canvas>
+    <div class="key"><span>0 MPa<i style="background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)"></i>60 MPa or more</span><span>&#9679; the fixed point &nbsp; &#9675; the corner</span></div>
+    <div class="wrap"><table><thead><tr><th scope="col" class="n">Elements</th><th scope="col" class="n">Tip deflection (mm)</th><th scope="col" class="n">Stress away (MPa)</th><th scope="col" class="n">Corner stress (MPa)</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <canvas id="cv" role="img" aria-label="Each number divided by its value on the finest mesh"></canvas>
+  </div>
+  <elle>Two numbers settle down. The tip deflection changes by less than 1% between the last two meshes, and the stress away from the corner by 4%. The corner stress never settles. Each halving of the elements raises it by about 36%, and it would keep going forever.</elle>
+</section>
+<section>
+  <h2>Why the corner never settles</h2>
+  <p>In linear elasticity, the stress at a perfectly sharp inside corner is <b>infinite</b>. This is a <b>singularity</b>. Theory for a 270&deg; corner says the stress grows like r<sup>&minus;0.46</sup> as you approach it, where r is the distance from the corner. That predicts a rise of about 37% each time the elements halve, which matches the 36% this lab measures.</p>
+  <p>Real brackets have a small rounded fillet, and real metal yields. So the corner stress you read from a model with a sharp corner is a number about your mesh, not about the bracket.</p>
+  <elle>Be just as careful where a support is a single point or a sharp edge, where a load sits on one node, or where two materials meet at a corner. Bone models have all of these: sharp voxel corners, point loads and bone-implant interfaces.</elle>
+</section>
+<section>
+  <h2>How to run a convergence study</h2>
+  <ul class="keys">
+    <li>Decide which number you actually need, before you look at the plots.</li>
+    <li>Solve on at least three meshes, each clearly finer than the last.</li>
+    <li>Stop when that number changes by less than you can accept, often a few percent.</li>
+    <li>If it keeps rising as the mesh gets finer, look for a singularity instead of buying more elements.</li>
+    <li>Report the mesh size along with your result.</li>
+  </ul>
+  <real t="practice">Most packages can refine a mesh locally, near corners or contacts, without refining everywhere. Some can also estimate the error in each element and refine automatically. Either way, the logic of the study stays the same.</real>
+</section>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Displacements converge first. Stresses converge more slowly.</li>
+    <li>Stress at a sharp inside corner, point load or point support grows without limit. That's a <b>singularity</b>, not a result.</li>
+    <li>Do a convergence study on the number you report.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var LV = [2, 4, 8, 16, 32], res = {}, cur = 8, SS = 5, US = 500 / (200000 * 5), FIX = [1.5, 0.875];
+  function solve(n) {
+    if (res[n]) return res[n];
+    var N = 2 * n, h = 1 / n, g = new Grid(N, N, h, h, function (i, j) { return i >= n && j >= n ? 0 : 1; }, 1, 0.3, "full"), fx = {}, ld = {}, i, j;
+    for (i = 0; i <= n; i++) { fx[2 * g.node(i, N)] = 0; fx[2 * g.node(i, N) + 1] = 0; }
+    for (j = 0; j <= n; j++) ld[2 * g.node(N, j) + 1] = -(j === 0 || j === n ? 0.5 : 1) / n;
+    var s = g.solve(fx, ld), tip = 0; for (j = 0; j <= n; j++) tip -= s.u[2 * g.node(N, j) + 1];
+    var vm = {}; g.elems.forEach(function (e) { vm[e[0] + "," + e[1]] = g.stress(s.u, e)[3]; });
+    var corner = Math.max(vm[(n - 1) + "," + (n - 1)], vm[n + "," + (n - 1)], vm[(n - 1) + "," + n]);
+    return (res[n] = { g: g, u: s.u, vm: vm, tip: tip / (n + 1) * US, far: g.stressAt(s.u, FIX[0], FIX[1]) * SS, corner: corner * SS });
+  }
+  LV.forEach(function (n) { var b = document.createElement("button"); b.type = "button"; b.textContent = (3 * n * n) + " elements"; b.setAttribute("aria-pressed", n === cur ? "true" : "false"); b.addEventListener("click", function () { cur = n; press(b, Array.from($("lv").children)); draw(); }); $("lv").appendChild(b); });
+  function draw() {
+    var r = solve(cur), g = r.g;
+    var D = drawGrid($("br"), 300, g, r.u, 0.12 / (r.tip / US), function (e) { return rgb(viridis(r.vm[e[0] + "," + e[1]] * SS / 60)); }, { lines: cur <= 8, lineColor: "rgba(255,255,255,.35)", box: [-0.05, -0.2, 2.05, 2.12] });
+    var x = D.x; x.fillStyle = cssv("--muted"); x.fillRect(D.ox + 0.02 * D.s, D.oy - 2.28 * D.s, 1.06 * D.s, 0.08 * D.s);
+    var p = [D.ox + (FIX[0] + 0.05) * D.s, D.oy - (FIX[1] + 0.2) * D.s]; x.fillStyle = cssv("--coral"); x.strokeStyle = cssv("--panel"); x.lineWidth = 2; x.beginPath(); x.arc(p[0], p[1], 6, 0, 7); x.fill(); x.stroke();
+    var c = [D.ox + 1.05 * D.s, D.oy - 1.2 * D.s]; x.strokeStyle = cssv("--coral"); x.lineWidth = 2.5; x.beginPath(); x.arc(c[0], c[1], 11, 0, 7); x.stroke();
+    var rows = "", done = LV.filter(function (n) { return res[n]; });
+    done.forEach(function (n) { var q = res[n]; rows += "<tr" + (n === cur ? " style='font-weight:800'" : "") + "><td class=n>" + 3 * n * n + "</td><td class=n>" + q.tip.toFixed(5) + "</td><td class=n>" + q.far.toFixed(2) + "</td><td class=n>" + q.corner.toFixed(1) + "</td></tr>"; });
+    $("tb").innerHTML = rows;
+    var f = res[32], ser = [["tip", cssv("--blue"), "Tip deflection"], ["far", cssv("--mint"), "Stress away"], ["corner", cssv("--coral"), "Corner stress"]].map(function (k) { return { color: k[1], dots: 4, d: done.map(function (n) { return [Math.log2(3 * n * n), res[n][k[0]] / f[k[0]]]; }) }; });
+    plot($("cv"), 230, ser, { x: [3, 12], y: [0, 1.25], xt: [[Math.log2(12), "12"], [Math.log2(48), "48"], [Math.log2(192), "192"], [Math.log2(768), "768"], [Math.log2(3072), "3072"]], yt: [0, [0.5, "0.5"], 1], xlabel: "Elements (each mark is 4 times more)", legend: [[cssv("--blue"), "Tip deflection"], [cssv("--mint"), "Stress away"], [cssv("--coral"), "Corner stress"]] });
+  }
+  LV.forEach(solve);
+  addEventListener("resize", draw); draw();
+})();
+</script>

@@ -1,0 +1,95 @@
+<header>
+  <div class="ep">Lesson 7</div>
+  <h1>When Bone Yields</h1>
+  <p class="lede">Past a certain stress, a material stops springing back. FE handles this with a two-step trick at every Gauss point.</p>
+</header>
+<section>
+  <h2>Yield, hardening and permanent strain</h2>
+  <elle>Load a bone sample gently and it springs back. Load it past its <b>yield stress</b> and part of the deformation stays when you unload, called <b>plastic strain</b>. As it yields, it may get a bit stronger, called <b>hardening</b>. So the stress now depends on the whole history, not just on today's strain. Every Gauss point has to remember its past.</elle>
+  <p>We'll use a simple model with made-up numbers: E = 15 GPa, a yield stress of 120 MPa, and linear hardening with H = 1.5 GPa. Real bone is more complicated, but every plasticity model in FE uses the same core trick.</p>
+</section>
+<section>
+  <h2>The two-step trick: predict, then correct</h2>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Step</th><th scope="col">What happens</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1. Elastic predictor</th><td>Pretend the new strain increment is all elastic, and compute a <b>trial stress</b>.</td></tr>
+      <tr><th scope="row">2. Check</th><td>Is the trial stress inside the yield limit? If yes, accept it. Done.</td></tr>
+      <tr><th scope="row">3. Plastic corrector</th><td>If not, move the stress back onto the yield limit, turn the difference into plastic strain, and raise the limit by the hardening.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="f">trial = E (&epsilon; &minus; &epsilon;<sub>p</sub>) &nbsp;&nbsp; f = |trial| &minus; (&sigma;<sub>y</sub> + H &alpha;) &nbsp;&nbsp; if f &gt; 0: &Delta;&gamma; = f &divide; (E + H)</div>
+  <p>Moving the stress back is called the <b>return mapping</b>. In this 1D model it's one division. In 3D models, it can need its own small Newton loop inside each Gauss point.</p>
+</section>
+<section>
+  <h2>Your turn: load, unload, reverse</h2>
+  <p>Each button moves the strain in 30 small increments. When an increment yields, the lab shows the trial stress as a hollow dot and the corrected stress it returns to.</p>
+  <div class="lab">
+    <div class="ctrl"><button id="b1" type="button">Stretch to +1.5%</button><button id="b2" type="button">Unload to zero stress</button><button id="b3" type="button">Compress to &minus;1.5%</button><button id="b4" type="button">Unload again</button><button id="b0" type="button">Start again</button></div>
+    <canvas id="pc" role="img" aria-label="Stress against strain for the loading history"></canvas>
+    <div class="nums"><div class="num">Strain<span id="n1"></span></div><div class="num">Stress<span id="n2"></span></div><div class="num">Plastic strain<span id="n3"></span></div><div class="num">Yield limit now<span id="n4"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>Press the buttons in order. Stretching to 1.5% yields at 120 MPa and ends at 129.5 MPa. Unloading follows a straight line with the original stiffness and reaches zero stress at a strain of 0.64%. That's the permanent set. Compressing, it doesn't yield at &minus;120 MPa but at &minus;129.5 MPa, because hardening raised the limit in both directions. This is called <b>isotropic hardening</b>.</elle>
+</section>
+<section>
+  <h2>What this means for the solver</h2>
+  <ul class="keys">
+    <li><b>History variables</b>, here the plastic strain and &alpha;, are stored at every Gauss point and only updated once an increment has converged.</li>
+    <li><b>Small increments</b> matter. The answer depends on the path, as Lesson 3 warned.</li>
+    <li>For quadratic convergence, Newton needs the <b>consistent tangent</b>. While yielding, the slope here is E H &divide; (E + H) = 1.36 GPa, not E. Using E instead is like modified Newton: it still works, but slowly.</li>
+  </ul>
+  <elle>Real bone isn't steel. It's stronger in compression than in tension, it builds up microdamage that lowers its stiffness, and it breaks at small strains. Researchers use models that add damage, different limits in tension and compression, or both. Underneath, they still predict, check and correct at every Gauss point.</elle>
+  <real t="material models">Codes provide standard plasticity models where you enter a yield stress and a hardening curve. For your own law, Abaqus lets you write a user material subroutine (UMAT) that does exactly what this lab does: take a strain increment and the stored history, and return the new stress, the new history and the tangent. In FEniCS you write the same return mapping yourself at each quadrature point.</real>
+</section>
+<py t="one return mapping">
+E, sy, H = 15000.0, 120.0, 1500.0                 # MPa, made-up
+def update(eps, ep, a):
+    trial = E * (eps - ep)                        # elastic predictor
+    f = abs(trial) - (sy + H * a)                 # yield check
+    if f <= 0:
+        return trial, ep, a
+    dg = f / (E + H)                              # plastic corrector
+    s = 1 if trial > 0 else -1
+    return trial - E * dg * s, ep + dg * s, a + dg
+stress, ep, a = update(0.015, 0.0, 0.0)
+print(f"stress {stress:.1f} MPa, plastic strain {100 * ep:.3f}%")
+---
+stress 129.5 MPa, plastic strain 0.636%
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Plasticity means permanent strain after yield, so the answer depends on history.</li>
+    <li>Each Gauss point uses an <b>elastic predictor</b> and a <b>plastic corrector</b>, the return mapping.</li>
+    <li>History variables are stored per Gauss point and updated after convergence.</li>
+    <li>Newton needs the consistent tangent to stay fast.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var E = 15000, sy = 120, H = 1500, st, eps, sig, hist, last, timer;
+  function reset() { clearInterval(timer); st = { ep: 0, alpha: 0 }; eps = 0; sig = 0; hist = [[0, 0]]; last = null; $("m").textContent = ""; view(); }
+  function go(target) {
+    clearInterval(timer); var e0 = eps, k = 0;
+    timer = setInterval(function () {
+      k++; var e = e0 + (target - e0) * k / 30, r = plastic1D(e, st, E, sy, H);
+      last = r.yielded ? [e, r.trial, r.s] : null; st = r.st; eps = e; sig = r.s; hist.push([e, r.s]); view();
+      if (k >= 30) { clearInterval(timer); $("m").textContent = "Strain " + fmt(eps * 100, 2) + "%, stress " + fmt(sig, 1) + " MPa, plastic strain " + fmt(st.ep * 100, 3) + "%."; }
+    }, 45);
+  }
+  $("b1").addEventListener("click", function () { go(0.015); });
+  $("b2").addEventListener("click", function () { go(st.ep); });
+  $("b3").addEventListener("click", function () { go(-0.015); });
+  $("b4").addEventListener("click", function () { go(st.ep); });
+  $("b0").addEventListener("click", reset);
+  function view() {
+    var S = [{ color: cssv("--blue"), d: hist.map(function (p) { return [p[0] * 100, p[1]]; }), w: 3 }], dots = [{ x: eps * 100, y: sig, color: cssv("--blue"), r: 7, ring: true }];
+    if (last) { S.push({ color: cssv("--coral"), d: [[last[0] * 100, last[1]], [last[0] * 100, last[2]]], w: 2, dash: [3, 3] }); }
+    var P = plot($("pc"), 280, S, { x: [-2, 2], y: [-200, 200], xt: [[-2, "−2%"], [-1, "−1%"], [0, "0"], [1, "1%"], [2, "2%"]], yt: [-150, -100, 0, 100, 150], xlabel: "Strain", dots: dots });
+    if (last) { var x = P.x, px = P.px(last[0] * 100), py = P.py(last[1]); x.strokeStyle = cssv("--coral"); x.lineWidth = 2.5; x.beginPath(); x.arc(px, py, 6, 0, 7); x.stroke(); x.fillStyle = cssv("--coral"); x.font = "600 12px " + cssv("--text"); x.textAlign = "left"; x.fillText("trial", px + 9, py + 4); }
+    $("n1").textContent = fmt(eps * 100, 2) + "%"; $("n2").textContent = fmt(sig, 1) + " MPa"; $("n3").textContent = fmt(st.ep * 100, 3) + "%"; $("n4").textContent = "±" + (sy + H * st.alpha).toFixed(1) + " MPa";
+  }
+  addEventListener("resize", view); reset();
+})();
+</script>

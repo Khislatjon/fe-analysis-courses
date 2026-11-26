@@ -1,0 +1,92 @@
+<header>
+  <div class="ep">Lesson 1</div>
+  <h1>When Linear Lies</h1>
+  <p class="lede">Linear FE rests on three promises. Break any one of them and the problem becomes nonlinear.</p>
+</header>
+<section>
+  <h2>Three promises</h2>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Linear FE assumes&hellip;</th><th scope="col">When it breaks</th><th scope="col">Called</th></tr></thead>
+    <tbody>
+      <tr><td>The part moves so little that its shape hardly changes</td><td>Big displacements or rotations change how the loads act</td><td><b>Geometric</b> nonlinearity</td></tr>
+      <tr><td>Stress is a straight line of strain</td><td>The material yields, softens, stiffens or flows</td><td><b>Material</b> nonlinearity</td></tr>
+      <tr><td>Supports and loads stay where they are</td><td>Surfaces touch, slide or separate</td><td><b>Contact</b> nonlinearity</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section>
+  <h2>Your turn: the slackline</h2>
+  <p>A line is pulled just straight between two posts 4 m apart, with no pre-tension. A bag hangs in the middle. The line is made up, with an axial stiffness EA of 20 kN. How far does it sag?</p>
+  <div class="lab">
+    <label class="s" for="p">Weight of the bag <input id="p" type="range" min="10" max="500" step="10" value="100"><output id="po"></output></label>
+    <canvas id="sl" role="img" aria-label="The slackline sagging under the bag"></canvas>
+    <div class="nums"><div class="num">Linear FE sag<span id="n1"></span></div><div class="num">Nonlinear sag<span id="n2"></span></div><div class="num">Tension in the line<span id="n3"></span></div><div class="num">Line stretch<span id="n4"></span></div></div>
+    <canvas id="pc" role="img" aria-label="Load against sag for the line"></canvas>
+  </div>
+  <elle>Linear FE can't answer at all. While the line is straight, pushing its middle sideways only turns the two halves, which doesn't stretch them, so the stiffness is <b>zero</b> and K is singular. The real line only gets stiff by changing shape: as it sags, the tension starts to point upward. Stiffness that depends on the current shape is <b>geometric nonlinearity</b>. Notice the curve, too: doubling the weight from 100 to 200 N only increases the sag by 26.5%.</elle>
+</section>
+<section>
+  <h2>Your turn: sort these</h2>
+  <p>Which kind of nonlinearity matters most in each case?</p>
+  <div class="sorter" id="sorter"></div>
+  <div class="msg" id="sm" aria-live="polite"></div>
+</section>
+<section>
+  <h2>What changes in the maths</h2>
+  <p>In linear FE, K is fixed, so one solve of K u = f gives the answer. In nonlinear FE, the internal force depends on the displacement in a curved way, so we look for the u that makes the out-of-balance force, the <b>residual</b>, zero.</p>
+  <div class="f">R(u) = f<sub>external</sub> &minus; f<sub>internal</sub>(u) = 0</div>
+  <p>We can't solve this in one go, because we'd need to know u to build the stiffness that finds u. So nonlinear FE guesses, checks the residual and improves the guess. That's the next lesson.</p>
+</section>
+<py t="the slackline sag with a root finder">
+import numpy as np
+from scipy.optimize import brentq
+L, EA, P = 2.0, 20e3, 100.0               # half-span m, axial stiffness N, load N
+def carried(w):                           # load the line holds up at sag w
+    l = np.hypot(L, w)
+    return 2 * EA * (l - L) / L * w / l
+w = brentq(lambda w: carried(w) - P, 1e-9, L)
+print(f"sag = {w:.4f} m, tension = {EA * (np.hypot(L, w) - L) / L:.0f} N")
+---
+sag = 0.3445 m, tension = 295 N
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Three sources of nonlinearity: <b>geometry</b>, <b>material</b> and <b>contact</b>.</li>
+    <li>A straight, untensioned line has zero linear stiffness sideways. Linear FE can't solve it.</li>
+    <li>Nonlinear FE looks for the u that makes the <b>residual</b> zero, by repeated guesses.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var L = 2, EA = 20000, S = slack(L, EA);
+  function draw() {
+    var P = +$("p").value, w = S.sag(P), l = Math.hypot(L, w), N = EA * (l - L) / L; $("po").textContent = P + " N";
+    var g = fitCanvas($("sl"), 200), x = g.x, sx = (g.w - 60) / 4, X0 = 30, Y0 = 40, sy = sx;
+    x.clearRect(0, 0, g.w, 200);
+    x.fillStyle = cssv("--muted"); x.fillRect(X0 - 10, Y0 - 10, 10, 150); x.fillRect(X0 + 4 * sx, Y0 - 10, 10, 150);
+    x.strokeStyle = cssv("--line"); x.setLineDash([5, 5]); x.lineWidth = 2; x.beginPath(); x.moveTo(X0, Y0); x.lineTo(X0 + 4 * sx, Y0); x.stroke(); x.setLineDash([]);
+    var my = Y0 + w * sy; x.strokeStyle = cssv("--blue"); x.lineWidth = 3; x.beginPath(); x.moveTo(X0, Y0); x.lineTo(X0 + 2 * sx, my); x.lineTo(X0 + 4 * sx, Y0); x.stroke();
+    var r = 8 + P / 40; x.fillStyle = cssv("--coral"); x.beginPath(); x.moveTo(X0 + 2 * sx, my); x.lineTo(X0 + 2 * sx, my + 8); x.stroke(); x.fillRect(X0 + 2 * sx - r, my + 8, 2 * r, 1.3 * r);
+    x.fillStyle = cssv("--fg"); x.font = "600 13px " + cssv("--text"); x.textAlign = "left"; x.fillText("sag " + w.toFixed(3) + " m", X0 + 2 * sx + r + 8, my + 20);
+    $("n1").textContent = "no answer"; $("n2").textContent = w.toFixed(4) + " m"; $("n3").textContent = Math.round(N) + " N"; $("n4").textContent = ((l - L) / L * 100).toFixed(2) + "%";
+    var d = []; for (var k = 0; k <= 100; k++) { var ww = 0.7 * k / 100; d.push([ww, S.P(ww)]); }
+    plot($("pc"), 220, [{ color: cssv("--blue"), d: d }, { color: cssv("--coral"), d: [[0, 0], [0.7, 0]], dash: [6, 4] }], { x: [0, 0.7], y: [0, 520], xt: [0, [0.2, "0.2"], [0.4, "0.4"], [0.6, "0.6"]], yt: [0, 250, 500], xlabel: "Sag (m)", legend: [[cssv("--blue"), "Load the line carries"], [cssv("--coral"), "Linear stiffness: zero", [6, 4]]], dots: [{ x: w, y: P, color: cssv("--coral"), r: 7, ring: true }] });
+  }
+  $("p").addEventListener("input", draw); addEventListener("resize", draw); draw();
+  var items = [
+    ["A thin trabecular strut buckles sideways under load.", 0, "Its change of shape changes how the load acts on it."],
+    ["Bone tissue keeps deforming after it yields, and doesn't spring back fully.", 1, "The stress–strain curve bends over, and the history matters."],
+    ["A dental implant's thread presses against the bone around it.", 2, "Which surfaces touch, and how hard, is part of the answer."],
+    ["A fishing rod bends into a deep arc.", 0, "Small strains, but huge rotations. Lesson 4 shows why that matters."],
+    ["A rubber seal is squashed to half its height.", 1, "Rubber's curve isn't straight. The big shape change adds geometric nonlinearity too."],
+    ["The two cartilage surfaces in a knee press together.", 2, "Contact decides where load goes. Cartilage is also a nonlinear material."]
+  ], names = ["Geometry", "Material", "Contact"], right = 0, done = 0;
+  items.forEach(function (it) {
+    var c = document.createElement("div"); c.className = "card"; var p = document.createElement("p"); p.textContent = it[0]; c.appendChild(p);
+    var row = document.createElement("div"); row.className = "ctrl"; var why = document.createElement("div"); why.className = "why";
+    names.forEach(function (nm, k) { var b = document.createElement("button"); b.type = "button"; b.textContent = nm; b.addEventListener("click", function () { if (c.dataset.done) return; c.dataset.done = 1; done++; var ok = k === it[1]; if (ok) right++; c.className = "card " + (ok ? "ok" : "no"); why.textContent = (ok ? "Yes. " : "Mostly " + names[it[1]].toLowerCase() + ". ") + it[2]; if (done === items.length) $("sm").textContent = right + " out of " + items.length + ". Real problems often mix all three."; }); row.appendChild(b); });
+    c.appendChild(row); c.appendChild(why); $("sorter").appendChild(c);
+  });
+})();
+</script>

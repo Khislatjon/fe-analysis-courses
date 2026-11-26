@@ -1,0 +1,102 @@
+<header>
+  <div class="ep">Lesson 3</div>
+  <h1>The Fair Test</h1>
+  <p class="lede">Where K u = f really comes from, and why FE asks for balance "on average" instead of at every point.</p>
+</header>
+<section>
+  <h2>A rod hanging under its own weight</h2>
+  <p>Hang a rod from the ceiling. Every slice carries the weight of everything below it, so the top stretches most and the bottom not at all. Physics says that at <b>every point</b>, the change in internal force balances the weight of that slice.</p>
+  <div class="f">&minus;( EA &middot; u&prime; )&prime; = q &nbsp;&nbsp;&nbsp; with &nbsp; u(0) = 0 &nbsp; at the top</div>
+  <p>Here u&prime; is the strain, EA &middot; u&prime; is the force in the rod, and q is the weight per unit length. This is called the <b>strong form</b>. For this rod the exact answer is a smooth curve. We use units where EA, q and the length are all 1, so the shapes are easy to compare.</p>
+  <elle>Here's the problem. My displacement inside an element is a straight line. A straight line has no curvature, so (EA u&prime;)&prime; is zero inside me and I can't balance the weight at every point. So FE asks a fairer question. Instead of "is every point balanced?", it asks "is the work balanced for each of a set of test movements?"</elle>
+</section>
+<section>
+  <h2>The weak form, in one picture</h2>
+  <p>Imagine nudging the rod by a small made-up movement v, called a <b>virtual displacement</b>. If the rod is in balance, the work done inside it by the internal force must equal the work done on it by the load. This is the <b>principle of virtual work</b>.</p>
+  <div class="f">&int; EA &middot; u&prime; &middot; v&prime; dx &nbsp;=&nbsp; &int; q &middot; v dx &nbsp;&nbsp; for every test movement v</div>
+  <p>This is the <b>weak form</b>. "Weak" only means it asks less of u: it needs u&prime; but never u&Prime;, so straight pieces are fine. FE uses the hat-shaped movements of the nodes as the test movements. One hat gives one equation, so 4 nodes give 4 equations. That's exactly K u = f.</p>
+</section>
+<section>
+  <h2>Your turn: check the balance</h2>
+  <p>The rod has 4 elements. Pick a hat, then nudge a node away from the FE answer. The lab shows both sides of the work balance for every hat.</p>
+  <div class="lab">
+    <div class="ctrl" id="hats"></div>
+    <label class="s" for="d">Nudge node <span id="dn">2</span> <input id="d" type="range" min="-0.08" max="0.08" step="0.002" value="0"><output id="do"></output></label>
+    <canvas id="pv" role="img" aria-label="The rod's displacement with the chosen test hat"></canvas>
+    <div class="wrap"><table><thead><tr><th scope="col">Hat at node</th><th scope="col" class="n">Internal work</th><th scope="col" class="n">External work</th><th scope="col">Balanced?</th></tr></thead><tbody id="wk"></tbody></table></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>With no nudge, every hat is balanced. That's what solving K u = f means: each row of K u = f is one hat's work balance. Nudge a node and the hats around it go out of balance. The FE answer is the one set of node values that balances every hat at once.</elle>
+</section>
+<section>
+  <h2>How good is the answer?</h2>
+  <p>Now change the number of elements and compare the FE answer with the exact one. Look closely at the nodes, and at the strain.</p>
+  <div class="lab">
+    <label class="s" for="n">Number of elements <input id="n" type="range" min="1" max="8" value="2"><output id="no"></output></label>
+    <div class="row"><div class="tile"><canvas id="p1" role="img" aria-label="Displacement: exact and FE"></canvas>Displacement u</div><div class="tile"><canvas id="p2" role="img" aria-label="Strain: exact and FE"></canvas>Strain u&prime;</div></div>
+    <div class="nums"><div class="num">Biggest error at a node<span id="e1"></span></div><div class="num">FE strain at the top<span id="e2"></span></div><div class="num">Exact strain at the top<span id="e3"></span></div></div>
+  </div>
+  <elle>Two surprises. First, the nodes land exactly on the true curve. The error is about 10&#8315;&sup1;&#8310;, which is just computer rounding. That's a special property of this simple 1D problem, so don't expect it in 2D or 3D. Second, the strain is a staircase, so it's worst exactly where the strain is biggest. Strain and stress are one derivative rougher than displacement. Remember that when you read peak stresses in Lesson 7.</elle>
+</section>
+<py t="the weak form becomes K u = f">
+import numpy as np
+n, h = 4, 0.25
+x = np.linspace(0, 1, n + 1)
+K = np.zeros((n + 1, n + 1)); f = np.zeros(n + 1)
+for e in range(n):                           # each element touches two hats
+    K[e:e+2, e:e+2] += np.array([[1, -1], [-1, 1]]) / h   # integral of EA u' v'
+    f[e:e+2] += h / 2                                     # integral of q v, q = 1
+u = np.zeros(n + 1); u[1:] = np.linalg.solve(K[1:, 1:], f[1:])
+print("FE   :", u.round(6))
+print("exact:", (x - x**2 / 2).round(6))
+---
+FE   : [0.      0.21875 0.375   0.46875 0.5    ]
+exact: [0.      0.21875 0.375   0.46875 0.5    ]
+</py>
+<real t="where this lives">Every displacement-based FE program builds K and f from weak-form integrals like these, element by element. In FEniCS you type the weak form almost exactly as written above, for example <code>inner(grad(u), grad(v))*dx == q*v*dx</code>, and it builds K for you. Abaqus and Ansys hide the weak form inside each element type.</real>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>The <b>strong form</b> asks for balance at every point. FE elements can't do that.</li>
+    <li>The <b>weak form</b> asks for balance of work for every test movement. This is the <b>principle of virtual work</b>.</li>
+    <li>Using one hat per node as the test movements turns the weak form into <b>K u = f</b>.</li>
+    <li>Displacements are the most accurate output. Strains and stresses are rougher.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var n = 4, h = 0.25, base = bar1D(4, 1, function () { return 1; }, function () { return 1; }, 0), sel = 2, nudge = 0;
+  var ex = function (x) { return x - x * x / 2; };
+  for (var i = 1; i <= 4; i++) (function (i) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Hat at node " + i; b.setAttribute("aria-pressed", i === sel ? "true" : "false"); b.addEventListener("click", function () { sel = i; press(b, Array.from($("hats").children)); $("dn").textContent = i; nudge = 0; $("d").value = 0; work(); }); $("hats").appendChild(b); })(i);
+  function work() {
+    nudge = +$("d").value; $("do").textContent = fmt(nudge, 3);
+    var u = base.slice(); u[sel] += nudge;
+    var exs = []; for (var k = 0; k <= 100; k++) exs.push([k / 100, ex(k / 100)]);
+    var hat = [[Math.max(0, (sel - 1) * h), 0], [sel * h, 0.35], [Math.min(1, (sel + 1) * h), sel === 4 ? 0.35 : 0]];
+    var P = plot($("pv"), 210, [{ color: cssv("--line"), d: exs, w: 2 }, { color: cssv("--mint"), d: hat, w: 2, dash: [5, 4] }, { color: cssv("--coral"), d: u.map(function (v, i) { return [i * h, v]; }), dots: 4 }],
+      { x: [0, 1], y: [0, 0.55], xt: [0, [0.25, "0.25"], [0.5, "0.5"], [0.75, "0.75"], 1], yt: [0, [0.25, "0.25"], [0.5, "0.5"]], xlabel: "Position along the rod", legend: [[cssv("--line"), "Exact"], [cssv("--coral"), "Node values"], [cssv("--mint"), "Test hat", [5, 4]]] });
+    var rows = "", allok = true;
+    for (var j = 1; j <= 4; j++) {
+      var Wi = j < 4 ? (2 * u[j] - u[j - 1] - u[j + 1]) / h : (u[4] - u[3]) / h, We = j < 4 ? h : h / 2, ok = Math.abs(Wi - We) < 1e-9;
+      if (!ok) allok = false;
+      rows += "<tr" + (j === sel ? " style='font-weight:800'" : "") + "><td>" + j + "</td><td class=n>" + Wi.toFixed(4) + "</td><td class=n>" + We.toFixed(4) + "</td><td class='" + (ok ? "good" : "bad") + "'>" + (ok ? "Yes" : "No") + "</td></tr>";
+    }
+    $("wk").innerHTML = rows;
+    $("m").textContent = allok ? "Every hat is balanced. This is the FE answer." : "Nudging node " + sel + " upsets the hats that overlap it.";
+    $("m").style.color = allok ? "" : "var(--coral)";
+  }
+  function acc() {
+    var m = +$("n").value, hh = 1 / m, u = bar1D(m, 1, function () { return 1; }, function () { return 1; }, 0), exs = [], st = [], fst = [], err = 0;
+    $("no").textContent = m;
+    for (var k = 0; k <= 100; k++) { exs.push([k / 100, ex(k / 100)]); st.push([k / 100, 1 - k / 100]); }
+    for (var e = 0; e < m; e++) { var s = (u[e + 1] - u[e]) / hh; fst.push([e * hh, s], [(e + 1) * hh, s]); }
+    u.forEach(function (v, i) { err = Math.max(err, Math.abs(v - ex(i * hh))); });
+    var o = { x: [0, 1], xt: [0, [0.5, "0.5"], 1] };
+    plot($("p1"), 180, [{ color: cssv("--blue"), d: exs }, { color: cssv("--coral"), d: u.map(function (v, i) { return [i * hh, v]; }), dots: 4 }], Object.assign({ y: [0, 0.55], yt: [0, [0.25, "0.25"], [0.5, "0.5"]] }, o));
+    plot($("p2"), 180, [{ color: cssv("--blue"), d: st }, { color: cssv("--coral"), d: fst }], Object.assign({ y: [0, 1.05], yt: [0, [0.5, "0.5"], 1] }, o));
+    $("e1").textContent = err < 1e-12 ? sci(err, 1) : err.toFixed(4); $("e2").textContent = ((u[1] - u[0]) / hh).toFixed(4); $("e3").textContent = "1.0000";
+  }
+  $("d").addEventListener("input", work); $("n").addEventListener("input", acc);
+  addEventListener("resize", function () { work(); acc(); }); work(); acc();
+})();
+</script>

@@ -1,0 +1,30 @@
+<header>
+  <div class="ep">A free hands-on course &middot; about 105 minutes</div>
+  <h1>Nonlinear FE Analysis</h1>
+  <p class="lede">When stiffness changes as a part deforms, one solve is no longer enough. Learn how FE programs handle it, and why they sometimes fail.</p>
+</header>
+<elle>Welcome back! In the linear course I made three promises: things move only a little, the material's stress&ndash;strain line is straight, and supports never change. Real bone, rubber and implants break all three. In this course you'll watch me iterate, step, snap, stretch, yield and collide. Each lab runs a real nonlinear solve in your browser.</elle>
+<section>
+  <h2>Follow the path</h2>
+  <div class="map">
+    <a class="stop" href="@1_when_linear_lies"><span class="d">1</span><span><b>When Linear Lies</b><span class="m">A slackline that linear FE can't solve at all.</span></span><span class="t">10 min</span></a>
+    <a class="stop" href="@2_newton"><span class="d">2</span><span><b>Newton's Tangent Steps</b><span class="m">Residuals, tangent stiffness and fast convergence.</span></span><span class="t">15 min</span></a>
+    <a class="stop" href="@3_small_steps"><span class="d">3</span><span><b>Small Steps</b><span class="m">Crushing a foam: load increments and cutbacks.</span></span><span class="t">12 min</span></a>
+    <a class="stop" href="@4_spinning_square"><span class="d">4</span><span><b>The Spinning Square</b><span class="m">Large rotations and the right way to measure strain.</span></span><span class="t">12 min</span></a>
+    <a class="stop" href="@5_snapping_arch"><span class="d">5</span><span><b>The Snapping Arch</b><span class="m">Limit points, snap-through and displacement control.</span></span><span class="t">15 min</span></a>
+    <a class="stop" href="@6_rubber"><span class="d">6</span><span><b>Rubber and Soft Tissue</b><span class="m">Hyperelastic materials built from an energy.</span></span><span class="t">12 min</span></a>
+    <a class="stop" href="@7_bone_yields"><span class="d">7</span><span><b>When Bone Yields</b><span class="m">Plasticity and the return mapping.</span></span><span class="t">15 min</span></a>
+    <a class="stop" href="@8_touching"><span class="d">8</span><span><b>Touching Surfaces</b><span class="m">Contact, penalties, a checklist and a final quiz.</span></span><span class="t">15 min</span></a>
+  </div>
+</section>
+<section>
+  <h2>Before you start</h2>
+  <p>This course assumes you know K u = f, elements, shape functions and Gauss points. If any of those are new, start with <a href="@@LIN" style="color:var(--blue);font-weight:700">the Linear FE course</a>.</p>
+  <ul class="keys">
+    <li><b>Elle</b> explains each idea in everyday words.</li>
+    <li><b>Labs</b> run small nonlinear models live, so every number is calculated, not typed in.</li>
+    <li><b>Try it in Python</b> boxes show each idea in a few lines, with the output they really print.</li>
+    <li><b>In real software</b> boxes link the idea to programs like Abaqus, Ansys and FEniCS.</li>
+  </ul>
+</section>
+<real t="what this course is based on">The ideas are standard nonlinear FE theory, as found in books such as Bonet and Wood, <i>Nonlinear Continuum Mechanics for Finite Element Analysis</i>, and de Souza Neto, Peri&cacute; and Owen, <i>Computational Methods for Plasticity</i>. The labs use models with one or a few unknowns so you can see every iteration. The lab code was checked against an independent Python version. Material numbers are made up for teaching, and notes about specific software come from general knowledge, so confirm anything important in the official documentation.</real>

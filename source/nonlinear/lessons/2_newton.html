@@ -1,0 +1,106 @@
+<header>
+  <div class="ep">Lesson 2</div>
+  <h1>Newton's Tangent Steps</h1>
+  <p class="lede">The engine inside almost every nonlinear FE solver: guess, measure the imbalance, follow the tangent, repeat.</p>
+</header>
+<section>
+  <h2>The idea</h2>
+  <elle>Picture the curve of internal force against displacement, and a horizontal line at the load you want. The answer is where they cross. Newton's method stands at the current guess, draws the <b>tangent</b> to the curve, and slides along it to where it hits the target line. That's the next guess. Near the answer, the tangent is almost the curve itself, so the guesses get very good very fast.</elle>
+  <div class="f">K<sub>t</sub>(u<sub>k</sub>) &middot; &Delta;u = R(u<sub>k</sub>) &nbsp;&nbsp;&nbsp; u<sub>k+1</sub> = u<sub>k</sub> + &Delta;u</div>
+  <p>R is the residual from Lesson 1, the out-of-balance force. K<sub>t</sub> is the <b>tangent stiffness</b>, the slope of the internal force curve at the current guess. In a full FE model, R is a long vector and K<sub>t</sub> is a big matrix, but each Newton step is still one linear solve, just like in the linear course.</p>
+</section>
+<section>
+  <h2>Your turn: step by step</h2>
+  <p>One spring, two possible materials. Set a target load and take Newton steps.</p>
+  <div class="lab">
+    <div class="ctrl"><button id="ms" type="button" aria-pressed="true">Softening: 3 tanh(u)</button><button id="mh" type="button" aria-pressed="false">Stiffening: u + u&sup3;</button></div>
+    <div class="ctrl"><button id="nf" type="button" aria-pressed="true">Full Newton</button><button id="nm" type="button" aria-pressed="false">Modified Newton: keep the first tangent</button></div>
+    <label class="s" for="F">Target load <input id="F" type="range" min="0.5" max="3.4" step="0.1" value="2"><output id="Fo"></output></label>
+    <div class="ctrl"><button id="st" class="go" type="button">Take one step</button><button id="rn" type="button">Run to the end</button><button id="rs" type="button">Start again</button></div>
+    <canvas id="pl" role="img" aria-label="The spring's force curve, the target load and the Newton tangent steps"></canvas>
+    <div class="wrap"><table><thead><tr><th scope="col" class="n">Step</th><th scope="col" class="n">Guess u</th><th scope="col" class="n">Residual |R|</th><th scope="col" class="n">Correct digits</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <p>Some things to try:</p>
+  <ul class="keys">
+    <li>Softening, load 2, full Newton. Watch the residual: 2, 0.25, 0.019, 0.00013, 0.000000007.</li>
+    <li>Same, with modified Newton. It needs 27 steps instead of 5.</li>
+    <li>Softening, load 3.2. This spring can never carry more than 3, so there's no answer to find.</li>
+    <li>Stiffening, load 3, modified Newton. The guesses run away.</li>
+  </ul>
+</section>
+<section>
+  <h2>Why full Newton is so fast</h2>
+  <p>Near the answer, each Newton step roughly <b>squares</b> the error. An error of 0.01 becomes about 0.0001, then 0.00000001. So the number of correct digits roughly doubles every step. This is called <b>quadratic convergence</b>, and it only happens when K<sub>t</sub> is the true tangent. A wrong or outdated tangent still usually works, but slowly.</p>
+  <elle>You may have met modified Newton before. In the SPAM DVC course, SPAM's register() builds its matrix M once and reuses it for every iteration. That's the same trade: each step is much cheaper because nothing is rebuilt, but more steps are needed, and from a bad start it can wander off.</elle>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Method</th><th scope="col">Each step</th><th scope="col">Number of steps</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Full Newton</th><td>Expensive: build and factor a new K<sub>t</sub></td><td>Few, and digits double near the end</td></tr>
+      <tr><th scope="row">Modified Newton</th><td>Cheap: reuse the first K<sub>t</sub></td><td>Many, and it can diverge</td></tr>
+      <tr><th scope="row">Quasi-Newton (BFGS)</th><td>Cheap: patch K<sub>t</sub> using recent steps</td><td>In between</td></tr>
+    </tbody>
+  </table></div>
+  <real t="Newton in practice">Implicit static solvers, such as Abaqus/Standard, are built around Newton-type iterations, and they let you switch to quasi-Newton methods. In FEniCS you write the residual R as a weak form and get the exact tangent with <code>derivative(R, u)</code>. The library differentiates it for you, so the convergence is quadratic. When a solver's log shows the residual dropping slowly, the usual cause is a wrong tangent, often from a custom material model.</real>
+</section>
+<py t="Newton on the softening spring">
+import numpy as np
+f  = lambda u: 3 * np.tanh(u)            # internal force
+kt = lambda u: 3 / np.cosh(u)**2         # tangent stiffness
+F, u = 2.0, 0.0
+for k in range(6):
+    R = F - f(u)
+    print(k, f"u = {u:.6f}", f"|R| = {abs(R):.1e}")
+    u += R / kt(u)
+---
+0 u = 0.000000 |R| = 2.0e+00
+1 u = 0.666667 |R| = 2.5e-01
+2 u = 0.793693 |R| = 1.9e-02
+3 u = 0.804639 |R| = 1.3e-04
+4 u = 0.804719 |R| = 7.1e-09
+5 u = 0.804719 |R| = 0.0e+00
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Newton solves <b>K<sub>t</sub> &Delta;u = R</b> again and again until R is tiny.</li>
+    <li>With the true tangent, the correct digits roughly double each step: <b>quadratic convergence</b>.</li>
+    <li>Modified and quasi-Newton save work per step but need more steps.</li>
+    <li>If there is no answer, as with a load beyond what the part can carry, Newton can't find one.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var M = { s: { f: function (u) { return 3 * Math.tanh(u); }, k: function (u) { return 3 / Math.pow(Math.cosh(u), 2); }, x: [0, 3], y: [0, 3.6] }, h: { f: function (u) { return u + u * u * u; }, k: function (u) { return 1 + 3 * u * u; }, x: [0, 2.2], y: [0, 3.6] } };
+  var mat = "s", modified = false, path, done, timer;
+  function reset() { clearInterval(timer); path = [0]; done = false; $("m").textContent = ""; $("m").style.color = ""; view(); }
+  function step() {
+    if (done) return;
+    var m = M[mat], F = +$("F").value, u = path[path.length - 1], K = modified ? m.k(0) : m.k(u), u2 = u + (F - m.f(u)) / K;
+    path.push(u2); var R = Math.abs(F - m.f(u2));
+    if (!isFinite(u2) || Math.abs(u2) > 50) { done = true; say("Diverged. The guesses ran away" + (mat === "s" && F > 3 ? ": there is no answer, because this spring can never carry more than 3." : ".")); }
+    else if (R < 1e-10 * F) { done = true; say("Converged in " + (path.length - 1) + " steps.", true); }
+    else if (path.length > 61) { done = true; say("Gave up after 60 steps."); }
+    view();
+  }
+  function say(t, good) { $("m").textContent = t; $("m").style.color = good ? "" : "var(--coral)"; }
+  function view() {
+    var m = M[mat], F = +$("F").value; $("Fo").textContent = F.toFixed(1);
+    var c = []; for (var k = 0; k <= 200; k++) { var u = m.x[0] + (m.x[1] - m.x[0]) * k / 200; c.push([u, m.f(u)]); }
+    var S = [{ color: cssv("--blue"), d: c, w: 3 }, { color: cssv("--coral"), d: [[m.x[0], F], [m.x[1], F]], dash: [6, 4], w: 2 }];
+    var cols = cssv("--sun"), dots = [];
+    for (var i = 0; i < path.length - 1; i++) { var a = path[i], b = path[i + 1]; if (!isFinite(b)) break; S.push({ color: cols, d: [[a, m.f(a)], [b, F]], w: i === path.length - 2 ? 2.5 : 1.2 }); S.push({ color: cssv("--muted"), d: [[b, F], [b, m.f(b)]], w: 1, dash: [2, 3] }); }
+    path.forEach(function (u, i) { if (isFinite(u) && u <= m.x[1] * 1.5) dots.push({ x: u, y: m.f(u), color: i === path.length - 1 ? cssv("--coral") : cssv("--fg"), r: i === path.length - 1 ? 6 : 4, ring: i === path.length - 1 }); });
+    plot($("pl"), 260, S, { x: m.x, y: m.y, xt: mat === "s" ? [0, 1, 2, 3] : [0, 1, 2], yt: [0, 1, 2, 3], xlabel: "Displacement u", legend: [[cssv("--blue"), "Internal force"], [cssv("--coral"), "Target load", [6, 4]], [cssv("--sun"), "Tangent steps"]], dots: dots });
+    var rows = ""; path.forEach(function (u, i) { if (i > 14 && i < path.length - 3) { if (i === 15) rows += "<tr><td colspan=4>&hellip;</td></tr>"; return; } var R = isFinite(u) ? Math.abs(F - m.f(u)) : NaN, dg = R > 0 ? Math.max(0, -Math.log10(R / F)) : 16; rows += "<tr><td class=n>" + i + "</td><td class=n>" + (isFinite(u) && Math.abs(u) < 1e4 ? u.toFixed(6) : "huge") + "</td><td class=n>" + (isFinite(R) ? sci(R, 1) : "—") + "</td><td class=n>" + (isFinite(R) ? Math.min(16, dg).toFixed(1) : "—") + "</td></tr>"; });
+    $("tb").innerHTML = rows;
+  }
+  $("ms").addEventListener("click", function () { mat = "s"; press(this, [$("mh")]); reset(); });
+  $("mh").addEventListener("click", function () { mat = "h"; press(this, [$("ms")]); reset(); });
+  $("nf").addEventListener("click", function () { modified = false; press(this, [$("nm")]); reset(); });
+  $("nm").addEventListener("click", function () { modified = true; press(this, [$("nf")]); reset(); });
+  $("F").addEventListener("input", reset); $("st").addEventListener("click", step); $("rs").addEventListener("click", reset);
+  $("rn").addEventListener("click", function () { clearInterval(timer); timer = setInterval(function () { if (done) clearInterval(timer); else step(); }, 220); });
+  addEventListener("resize", view); reset();
+})();
+</script>

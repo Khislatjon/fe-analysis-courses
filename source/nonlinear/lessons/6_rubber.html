@@ -1,0 +1,78 @@
+<header>
+  <div class="ep">Lesson 6</div>
+  <h1>Rubber and Soft Tissue</h1>
+  <p class="lede">Some materials stretch a lot and spring all the way back. FE describes them with a single energy formula.</p>
+</header>
+<section>
+  <h2>Stress from an energy</h2>
+  <elle>A rubber band stores energy when you stretch it, and gives all of it back when you let go. So instead of writing a stress&ndash;strain rule, we write how much energy is stored for each shape. The stress is simply how fast that energy changes as you stretch. Materials described this way are called <b>hyperelastic</b>.</elle>
+  <p>The simplest hyperelastic model is <b>neo-Hookean</b>. For a rubber that keeps its volume, stretched by a factor &lambda; along one direction, the stored energy per unit volume is:</p>
+  <div class="f">W = &mu;/2 &middot; (&lambda;&sup2; + 2/&lambda; &minus; 3) &nbsp;&nbsp;&nbsp; so &nbsp;&nbsp; stress = dW/d&lambda; = &mu; (&lambda; &minus; 1/&lambda;&sup2;)</div>
+  <p>Here &mu; is the shear modulus, and &lambda; = 1 means unstretched. This stress is the force divided by the original area, called the <b>nominal</b> stress. For small stretches, the model matches Hooke's law with E = 3&mu;.</p>
+</section>
+<section>
+  <h2>Your turn: stretch and squash</h2>
+  <p>A made-up rubber with &mu; = 0.4 MPa, so its small-strain Young's modulus is 1.2 MPa. Compare the neo-Hookean model with plain Hooke's law.</p>
+  <div class="lab">
+    <label class="s" for="la">Stretch &lambda; <input id="la" type="range" min="0.3" max="3" step="0.01" value="2"><output id="lao"></output></label>
+    <div class="row">
+      <div class="tile"><canvas id="bk" role="img" aria-label="The rubber block, stretched or squashed, keeping its volume"></canvas>The block keeps its volume, so it gets thinner as it stretches</div>
+      <div class="tile"><canvas id="pc" role="img" aria-label="Nominal stress against stretch for both models"></canvas>Nominal stress (MPa) against stretch</div>
+    </div>
+    <div class="nums"><div class="num">Neo-Hookean stress<span id="n1"></span></div><div class="num">Hooke's law stress<span id="n2"></span></div><div class="num">Stored energy<span id="n3"></span></div><div class="num">Width of the block<span id="n4"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>Near &lambda; = 1, the two curves agree. Stretch to 2 and Hooke's law says 1.2 MPa, but neo-Hookean says 0.70 MPa. Squash to half height and Hooke's law says &minus;0.6 MPa, while neo-Hookean says &minus;1.4 MPa. Now drag towards 0.3. Hooke's law claims you could squash the block flat with just &minus;1.2 MPa. Neo-Hookean shows the stress shooting off towards minus infinity, which is what a real material does.</elle>
+</section>
+<section>
+  <h2>What an FE program needs from the energy</h2>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Needed</th><th scope="col">From the energy</th><th scope="col">Used for</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Stress</th><td>First derivative of W</td><td>The internal forces and the residual R</td></tr>
+      <tr><th scope="row">Material tangent</th><td>Second derivative of W</td><td>The tangent stiffness K<sub>t</sub> for Newton</td></tr>
+    </tbody>
+  </table></div>
+  <p>Both are evaluated at every Gauss point, in every Newton iteration. Other hyperelastic models just use different energy formulas: Mooney&ndash;Rivlin and Ogden for rubbers, and fibre-reinforced models, such as Holzapfel&ndash;Gasser&ndash;Ogden, for tissues like arteries where collagen fibres stiffen as they straighten.</p>
+  <elle>Rubber and many soft tissues barely change volume. Ordinary elements struggle with that: forcing every element to keep its volume exactly can make the mesh far too stiff, called <b>volumetric locking</b>. It's the same kind of problem as shear locking in the linear course.</elle>
+  <real t="nearly incompressible materials">Codes handle this with mixed or hybrid elements, which carry the pressure as an extra unknown. In Abaqus these have an H in their name, such as C3D8H. Material models are usually fitted to test data. Most codes can fit the constants of a chosen energy formula to uniaxial, biaxial or shear test curves, and it's worth checking the fit beyond the range of strains you tested.</real>
+</section>
+<py t="stress is the slope of the energy">
+mu = 1.0
+W = lambda lam: mu / 2 * (lam**2 + 2 / lam - 3)     # neo-Hookean, uniaxial
+lam, d = 2.0, 1e-6
+print("dW/dlam :", round((W(lam + d) - W(lam - d)) / (2 * d), 6))
+print("formula :", mu * (lam - lam**-2))
+---
+dW/dlam : 1.75
+formula : 1.75
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li><b>Hyperelastic</b> materials are defined by a stored energy W. Stress is its first derivative.</li>
+    <li><b>Neo-Hookean</b> is the simplest. It matches Hooke's law for small stretches, but not for big ones.</li>
+    <li>Newton needs the second derivative of W as the material tangent.</li>
+    <li>Nearly incompressible materials need hybrid elements to avoid volumetric locking.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var mu = 0.4, E = 3 * mu, nh = function (l) { return mu * (l - 1 / (l * l)); }, hk = function (l) { return E * (l - 1); }, W = function (l) { return mu / 2 * (l * l + 2 / l - 3); };
+  function draw() {
+    var l = +$("la").value; $("lao").textContent = l.toFixed(2);
+    var g = fitCanvas($("bk"), 260), x = g.x, H0 = 70, W0 = 70, h = H0 * l, w = W0 / Math.sqrt(l), cx = g.w / 2, by = 245;
+    x.clearRect(0, 0, g.w, 260);
+    x.strokeStyle = cssv("--line"); x.setLineDash([5, 5]); x.lineWidth = 2; x.strokeRect(cx - W0 / 2, by - H0, W0, H0); x.setLineDash([]);
+    x.fillStyle = cssv("--coral"); x.globalAlpha = .25; x.fillRect(cx - w / 2, by - h, w, h); x.globalAlpha = 1; x.strokeStyle = cssv("--coral"); x.lineWidth = 3; x.strokeRect(cx - w / 2, by - h, w, h);
+    x.strokeStyle = cssv("--coral"); x.lineWidth = 1; x.globalAlpha = .5; for (var i = 1; i < 5; i++) { x.beginPath(); x.moveTo(cx - w / 2, by - h * i / 5); x.lineTo(cx + w / 2, by - h * i / 5); x.stroke(); x.beginPath(); x.moveTo(cx - w / 2 + w * i / 5, by); x.lineTo(cx - w / 2 + w * i / 5, by - h); x.stroke(); } x.globalAlpha = 1;
+    x.fillStyle = cssv("--muted"); x.fillRect(cx - 60, by, 120, 6);
+    var c1 = [], c2 = []; for (var k = 0; k <= 270; k++) { var lam = 0.3 + 2.7 * k / 270; c1.push([lam, nh(lam)]); c2.push([lam, hk(lam)]); }
+    plot($("pc"), 260, [{ color: cssv("--coral"), d: c1, w: 3 }, { color: cssv("--blue"), d: c2, w: 2.5, dash: [6, 4] }], { x: [0.3, 3], y: [-2.5, 2.5], xt: [[0.5, "0.5"], 1, 2, 3], yt: [-2, -1, 0, 1, 2], xlabel: "Stretch λ", legend: [[cssv("--coral"), "Neo-Hookean"], [cssv("--blue"), "Hooke's law", [6, 4]]], dots: [{ x: l, y: nh(l), color: cssv("--coral"), r: 7, ring: true }, { x: l, y: hk(l), color: cssv("--blue"), r: 6, ring: true }] });
+    $("n1").textContent = fmt(nh(l), 3) + " MPa"; $("n2").textContent = fmt(hk(l), 3) + " MPa"; $("n3").textContent = W(l).toFixed(3) + " MJ/m³"; $("n4").textContent = (1 / Math.sqrt(l)).toFixed(3) + " ×";
+    var r = nh(l) / hk(l), m = $("m");
+    m.textContent = Math.abs(l - 1) < 0.03 ? "Almost unstretched: the two models agree." : l < 0.5 ? "Hooke's law badly underestimates how hard it is to squash rubber this far." : "Neo-Hookean gives " + (r * 100).toFixed(0) + "% of the Hooke's law stress.";
+  }
+  $("la").addEventListener("input", draw); addEventListener("resize", draw); draw();
+})();
+</script>

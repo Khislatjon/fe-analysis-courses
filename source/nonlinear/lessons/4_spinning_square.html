@@ -1,0 +1,90 @@
+<header>
+  <div class="ep">Lesson 4</div>
+  <h1>The Spinning Square</h1>
+  <p class="lede">Linear FE measures strain in a way that breaks when things rotate. Here's the fix, and the switch that turns it on.</p>
+</header>
+<section>
+  <h2>A strain that isn't there</h2>
+  <elle>Spin me without stretching me at all. Nothing in me deformed, so my strain must be zero. Linear FE disagrees! Its small-strain formula only looks at how far my points moved, and a spin moves them a lot. Try it.</elle>
+  <div class="lab">
+    <label class="s" for="th">Rotation <input id="th" type="range" min="0" max="90" step="1" value="30"><output id="tho"></output></label>
+    <label class="s" for="la">Stretch along x first <input id="la" type="range" min="0.8" max="1.5" step="0.01" value="1"><output id="lao"></output></label>
+    <canvas id="sq" role="img" aria-label="The original square, the moved square, and what small-strain theory thinks happened"></canvas>
+    <div class="key"><span><i style="background:var(--line);height:3px"></i>Before</span><span><i style="background:var(--mint)"></i>After</span><span><i style="background:var(--coral);height:3px"></i>What small-strain theory thinks the shape is</span></div>
+    <div class="row">
+      <div class="tile"><div class="wrap"><table class="mat" id="tF"></table></div>Deformation gradient F</div>
+      <div class="tile"><div class="wrap"><table class="mat" id="tS"></table></div>Small strain (linear FE)</div>
+      <div class="tile"><div class="wrap"><table class="mat" id="tE"></table></div>Green&ndash;Lagrange strain</div>
+    </div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <elle>At 30&deg;, the small-strain formula reports 13.4% shrinking in both directions, from a pure spin! Bone tissue breaks at strains of only a few percent, so this fake strain would wreck the answer. The Green&ndash;Lagrange strain stays at exactly zero for any rotation. Now add a stretch: it reports the stretch and ignores the spin.</elle>
+</section>
+<section>
+  <h2>Measuring strain properly</h2>
+  <p>The <b>deformation gradient</b> F tells you how a tiny arrow in the material changes: its length and its direction. A pure rotation changes the direction only. To measure real deformation, we compare squared lengths, because rotation can't change a length.</p>
+  <div class="f">C = F<sup>T</sup> F &nbsp;&nbsp;&nbsp; E = &frac12; (C &minus; I)</div>
+  <p>C is the <b>right Cauchy&ndash;Green</b> tensor and E is the <b>Green&ndash;Lagrange</b> strain. For a pure rotation, F<sup>T</sup> F = I, so E = 0 exactly. Every F can also be split into a stretch U followed by a rotation R, written F = R U. Nonlinear FE works with these exact measures, while linear FE uses the small-strain approximation.</p>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col" class="n">Rotation</th><th scope="col" class="n">Fake small strain</th></tr></thead>
+    <tbody><tr><td class=n>1&deg;</td><td class=n>0.015%</td></tr><tr><td class=n>5&deg;</td><td class=n>0.38%</td></tr><tr><td class=n>30&deg;</td><td class=n>13.4%</td></tr></tbody>
+  </table></div>
+  <p>The fake strain is 1 &minus; cos &theta;. It's tiny for small rotations, so linear FE is fine there. Once parts of a model turn by more than a few degrees, it's no longer safe.</p>
+</section>
+<section>
+  <h2>Two ways to keep track</h2>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><th scope="row">Total Lagrangian</th><td>Everything is measured from the original, unloaded shape. Integrals are done over the original elements.</td></tr>
+      <tr><th scope="row">Updated Lagrangian</th><td>Everything is measured from the last balanced shape, which is updated every increment.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Done correctly, both give the same answer. They're two ways of doing the bookkeeping, and programs differ in which one they use inside.</p>
+  <elle>This matters for bone even when strains stay small. When trabecular bone is crushed, struts bend and turn a lot while the tissue strain stays at a few percent. That's "small strain, large rotation", and it still needs geometric nonlinearity switched on.</elle>
+  <real t="the switch">In Abaqus, geometric nonlinearity is the <b>Nlgeom</b> setting of a step. In Ansys it's NLGEOM,ON, also shown as Large Deflection. If it's off, the solver uses small-strain measures, however large the motion. In FEniCS you write the energy in terms of F yourself, so the choice is in your own formula.</real>
+</section>
+<py t="strain of a pure 30 degree rotation">
+import numpy as np
+t = np.radians(30)
+F = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])   # rotation only
+small = (F + F.T) / 2 - np.eye(2)
+green = (F.T @ F - np.eye(2)) / 2
+print("small strain:", small.round(4).tolist())
+print("Green-Lagrange:", (green.round(4) + 0).tolist())
+---
+small strain: [[-0.134, 0.0], [0.0, -0.134]]
+Green-Lagrange: [[0.0, 0.0], [0.0, 0.0]]
+</py>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Small-strain formulas invent strain when a part rotates: 1 &minus; cos &theta;.</li>
+    <li>The <b>deformation gradient</b> F and the <b>Green&ndash;Lagrange strain</b> E = &frac12;(F<sup>T</sup>F &minus; I) measure deformation exactly.</li>
+    <li>Total and updated Lagrangian are two equivalent kinds of bookkeeping.</li>
+    <li>Switch on geometric nonlinearity whenever anything rotates by more than a few degrees.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  function mat(id, M) { $(id).innerHTML = M.map(function (r) { return "<tr>" + r.map(function (v) { var z = Math.abs(v) < 5e-5; return "<td class='" + (z ? "z" : "") + "'>" + (z ? "0" : fmt(v, 4)) + "</td>"; }).join("") + "</tr>"; }).join(""); }
+  function draw() {
+    var th = +$("th").value * Math.PI / 180, la = +$("la").value; $("tho").textContent = $("th").value + "°"; $("lao").textContent = la.toFixed(2);
+    var c = Math.cos(th), s = Math.sin(th), F = [[c * la, -s], [s * la, c]];
+    var Sm = [[F[0][0] - 1, (F[0][1] + F[1][0]) / 2], [(F[0][1] + F[1][0]) / 2, F[1][1] - 1]];
+    var C = [[F[0][0] * F[0][0] + F[1][0] * F[1][0], F[0][0] * F[0][1] + F[1][0] * F[1][1]], [0, F[0][1] * F[0][1] + F[1][1] * F[1][1]]]; C[1][0] = C[0][1];
+    var Eg = [[(C[0][0] - 1) / 2, C[0][1] / 2], [C[1][0] / 2, (C[1][1] - 1) / 2]];
+    mat("tF", F); mat("tS", Sm); mat("tE", Eg);
+    var g = fitCanvas($("sq"), 260), x = g.x, sc = 72, ox = g.w / 2 - 40, oy = 175;
+    x.clearRect(0, 0, g.w, 260);
+    function poly(M, col, fill, dash) { var P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(function (p) { return [ox + (M[0][0] * p[0] + M[0][1] * p[1]) * sc, oy - (M[1][0] * p[0] + M[1][1] * p[1]) * sc]; }); x.beginPath(); P.forEach(function (q, i) { if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.closePath(); if (fill) { x.fillStyle = col; x.globalAlpha = .2; x.fill(); x.globalAlpha = 1; } x.strokeStyle = col; x.lineWidth = 3; x.setLineDash(dash || []); x.stroke(); x.setLineDash([]); }
+    poly([[1, 0], [0, 1]], cssv("--line"), false, [5, 5]);
+    poly(F, cssv("--mint"), true);
+    poly([[1 + Sm[0][0], Sm[0][1]], [Sm[1][0], 1 + Sm[1][1]]], cssv("--coral"), false, [7, 5]);
+    x.fillStyle = cssv("--fg"); x.beginPath(); x.arc(ox, oy, 5, 0, 7); x.fill();
+    var fake = Math.max(Math.abs(Sm[0][0] - (la - 1)), Math.abs(Sm[1][1])), m = $("m");
+    m.style.color = fake > 0.01 ? "var(--coral)" : "";
+    m.textContent = th === 0 ? "No rotation: both strain measures agree" + (la !== 1 ? " closely for this stretch." : ".") : "Small-strain theory reports " + fmt(Sm[1][1] * 100, 1) + "% strain across a direction that was never stretched. Green–Lagrange reports " + fmt(Math.abs(Eg[1][1]) < 5e-7 ? 0 : Eg[1][1] * 100, 1) + "%.";
+  }
+  $("th").addEventListener("input", draw); $("la").addEventListener("input", draw); addEventListener("resize", draw); draw();
+})();
+</script>

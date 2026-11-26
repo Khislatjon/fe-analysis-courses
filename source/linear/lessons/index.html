@@ -1,0 +1,33 @@
+<header>
+  <div class="ep">A free hands-on course &middot; about 100 minutes</div>
+  <h1>Linear FE Analysis</h1>
+  <p class="lede">Learn how finite element analysis turns a shape and a load into displacements, strains and stresses, one small idea at a time.</p>
+</header>
+<elle>Hi, I'm Elle, a small four-node element. Thousands of elements like me make up every FE model. In this course you'll build models from springs, watch me deform, catch me cheating, and end by squeezing a slice of bone. Press the buttons and drag the sliders. Breaking things is part of the plan.</elle>
+<section>
+  <h2>Follow the path</h2>
+  <div class="map">
+    <a class="stop" href="@1_spring_chain"><span class="d">1</span><span><b>The Spring Chain</b><span class="m">What FE does. Cut a rod into springs.</span></span><span class="t">10 min</span></a>
+    <a class="stop" href="@2_big_matrix"><span class="d">2</span><span><b>Building the Big Matrix</b><span class="m">Assembly, supports, and why K can be singular.</span></span><span class="t">12 min</span></a>
+    <a class="stop" href="@3_fair_test"><span class="d">3</span><span><b>The Fair Test</b><span class="m">The weak form and virtual work, without fear.</span></span><span class="t">15 min</span></a>
+    <a class="stop" href="@4_shape_functions"><span class="d">4</span><span><b>Shape Functions</b><span class="m">How an element fills in between its nodes.</span></span><span class="t">12 min</span></a>
+    <a class="stop" href="@5_into_2d"><span class="d">5</span><span><b>Into 2D</b><span class="m">Strain, the B matrix, Gauss points and the 8 ways I can move.</span></span><span class="t">15 min</span></a>
+    <a class="stop" href="@6_too_stiff_beam"><span class="d">6</span><span><b>The Too-Stiff Beam</b><span class="m">Shear locking, hourglass modes and choosing elements.</span></span><span class="t">15 min</span></a>
+    <a class="stop" href="@7_how_fine"><span class="d">7</span><span><b>How Fine Is Fine Enough?</b><span class="m">Mesh convergence, and the stress that never settles.</span></span><span class="t">12 min</span></a>
+    <a class="stop" href="@8_scan_to_stiffness"><span class="d">8</span><span><b>From Scan to Stiffness</b><span class="m">A micro-FE model of bone, and a final quiz.</span></span><span class="t">15 min</span></a>
+  </div>
+</section>
+<section>
+  <h2>How each lesson works</h2>
+  <ul class="keys">
+    <li><b>Elle</b> explains the idea in everyday words.</li>
+    <li><b>Labs</b> let you try it. Every number in a lab is calculated live in your browser by a small FE solver.</li>
+    <li><b>Try it in Python</b> boxes show the same idea in a few lines of NumPy, with the output they really print.</li>
+    <li><b>In real software</b> boxes connect the idea to programs like Abaqus, Ansys and FEniCS.</li>
+  </ul>
+</section>
+<real t="what this course is based on">The ideas are standard FE theory, as found in textbooks such as Bathe, <i>Finite Element Procedures</i>, and Hughes, <i>The Finite Element Method</i>. The lab solvers were checked against an independent Python version, and every Python box was run to produce the output shown. Notes about specific software and about bone come from general knowledge and were not checked against official documentation, so confirm anything important there.</real>
+<section>
+  <h2>Then what?</h2>
+  <p>Once you finish, <a href="@@NON" style="color:var(--blue);font-weight:700">the Nonlinear FE course</a> picks up where this one stops: large rotations, buckling, rubber, yielding bone and contact.</p>
+</section>

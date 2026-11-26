@@ -1,0 +1,89 @@
+<header>
+  <div class="ep">Lesson 6</div>
+  <h1>The Too-Stiff Beam</h1>
+  <p class="lede">My most famous weakness: in bending, a 4-node element can be far too stiff. Here's why, and how real software fixes it.</p>
+</header>
+<section>
+  <h2>A diving board</h2>
+  <p>A cantilever is a beam clamped at one end and loaded at the other, like a diving board. Ours is 10 times longer than it is deep, with &nu; = 0.3, and its tip carries a downward load. Beam theory gives a reliable answer for its tip deflection, including a small extra part from shear.</p>
+  <div class="f">&delta; = P L&sup3; &divide; (3 E I) + P L &divide; (&kappa; G A)</div>
+  <p>So we know what the right answer is. Let's see how close a mesh of 4-node elements gets.</p>
+</section>
+<section>
+  <h2>Your turn: mesh the diving board</h2>
+  <div class="lab">
+    <label class="s" for="nx">Elements along <input id="nx" type="range" min="2" max="40" value="10"><output id="nxo"></output></label>
+    <label class="s" for="ny">Elements through the depth <input id="ny" type="range" min="1" max="4" value="1"><output id="nyo"></output></label>
+    <div class="ctrl"><button id="rf" type="button" aria-pressed="true">Full: 2 &times; 2 points</button><button id="rr" type="button" aria-pressed="false">Reduced: 1 point</button><button id="rs" type="button" aria-pressed="false">Selective: 1 point for shear only</button></div>
+    <canvas id="bm" role="img" aria-label="The deformed cantilever mesh, with the beam theory curve dashed"></canvas>
+    <div class="key"><span><i style="background:var(--blue)"></i>FE mesh, deflection exaggerated</span><span><i style="background:var(--coral);height:3px"></i>Beam theory</span></div>
+    <div class="nums"><div class="num">Tip deflection, as % of beam theory<span id="r1"></span></div><div class="num">Elements<span id="r2"></span></div><div class="num">Unknowns<span id="r3"></span></div></div>
+    <div class="msg" id="m" aria-live="polite"></div>
+  </div>
+  <p>Some things to try:</p>
+  <ul class="keys">
+    <li>Full integration, 10 &times; 1. Only <b>67%</b> of the right deflection.</li>
+    <li>Full integration, 40 &times; 4. Better, at <b>97%</b>, but with far more unknowns.</li>
+    <li>Reduced integration, 10 &times; 1. The solve fails.</li>
+    <li>Reduced integration, 10 &times; 2. Now it's <b>too soft</b>, at 133%. Look at the zigzag.</li>
+    <li>Selective, 10 &times; 1. <b>91%</b> with just 10 elements.</li>
+  </ul>
+</section>
+<section>
+  <h2>What went wrong: shear locking</h2>
+  <elle>When a beam bends, its top stretches and its bottom shortens, while its cross-sections stay square to the curved centre line. My edges are straight lines, so I can't curve. To fake the bend, I tilt into a trapezoid, and that also closes my right angles. So I store <b>shear strain that the real beam doesn't have</b>. That fake shear soaks up energy, which makes me far too stiff. This is called <b>shear locking</b>.</elle>
+  <p>Remember the bending movements from Lesson 5. At the 4 Gauss points they create shear, which is the fake part. At the single centre point they create nothing at all. That explains all three buttons.</p>
+  <div class="wrap"><table>
+    <thead><tr><th scope="col">Integration</th><th scope="col">What happens</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Full (2 &times; 2)</th><td>The fake shear is counted, so the beam <b>locks</b> and comes out too stiff.</td></tr>
+      <tr><th scope="row">Reduced (1 point)</th><td>No fake shear, but bending costs no energy at all. With one layer, nothing resists it, so the matrix is singular. With two layers, the <b>hourglass</b> zigzag appears and the beam is too soft.</td></tr>
+      <tr><th scope="row">Selective</th><td>Stretching uses 4 points and shear uses 1. Fake shear is gone, and stretching still controls the hourglass modes. For these rectangular elements it works well.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Why does selective stop at 91% with one layer? Poisson's ratio. A bent beam's cross-section also curves sideways, which one layer of elements can't do. The missing factor is 1 &minus; &nu;&sup2; = 0.91. The lab's solver confirms it: with &nu; = 0, the selective 10 &times; 1 mesh gives 99.7%.</p>
+  <real t="element choices">Commercial codes offer several cures. In Abaqus, C3D8R uses one Gauss point with built-in <b>hourglass control</b>, C3D8I adds extra internal "incompatible" modes so the element can bend, and C3D20 is quadratic and bends naturally. Whatever you pick, check the deformed shape for zigzags and use several elements across anything thin that bends.</real>
+  <elle>This matters for bone. A trabecular strut that bends, modelled with just one or two voxel elements across its thickness, will come out too stiff for exactly this reason. Micro-FE studies usually check how many elements across a strut are needed before the answer settles.</elle>
+</section>
+<section>
+  <h2>Remember this</h2>
+  <ul class="keys">
+    <li>Linear 4-node elements are too stiff in bending. This is <b>shear locking</b>.</li>
+    <li>One Gauss point removes locking but lets in zero-energy <b>hourglass</b> modes.</li>
+    <li>Cures: more elements, selective integration, hourglass control, incompatible modes or quadratic elements.</li>
+    <li>Always look at the deformed shape, and test the mesh on a case with a known answer.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var rule = "full", L = 10, Hd = 1, nu = 0.3, I = Hd * Hd * Hd / 12, Gm = 1 / (2 * (1 + nu)), beam = L * L * L / (3 * I) + L / (5 / 6 * Gm * Hd);
+  function run() {
+    var nx = +$("nx").value, ny = +$("ny").value; $("nxo").textContent = nx; $("nyo").textContent = ny;
+    var g = new Grid(nx, ny, L / nx, Hd / ny, function () { return 1; }, 1, nu, rule), fx = {}, ld = {}, j;
+    for (j = 0; j <= ny; j++) { fx[2 * g.node(0, j)] = 0; fx[2 * g.node(0, j) + 1] = 0; ld[2 * g.node(nx, j) + 1] = -(j === 0 || j === ny ? 0.5 : 1) / ny; }
+    var s = g.solve(fx, ld), m = $("m");
+    $("r2").textContent = nx * ny; $("r3").textContent = 2 * (nx + 1) * ny;
+    if (!s.ok) {
+      drawGrid($("bm"), 230, g, null, 0, null, { box: [-0.3, -3.2, 10.3, 1.3] });
+      $("r1").textContent = "—"; m.style.color = "var(--coral)"; m.textContent = "The solver failed. The stiffness matrix is singular, because the hourglass mode costs no energy and nothing stops it.";
+      return;
+    }
+    var tip = 0; for (j = 0; j <= ny; j++) tip -= s.u[2 * g.node(nx, j) + 1]; tip /= ny + 1;
+    var ratio = tip / beam, sc = 2.6 / beam;
+    var D = drawGrid($("bm"), 230, g, s.u, sc, null, { box: [-0.3, -3.2, 10.3, 1.3], ghost: true });
+    var x = D.x; x.strokeStyle = cssv("--coral"); x.lineWidth = 2.5; x.setLineDash([7, 5]); x.beginPath();
+    for (var k = 0; k <= 50; k++) { var X = k / 50 * L, w = (X * X * (3 * L - X) / (6 * I) + X / (5 / 6 * Gm * Hd)) * sc; var px = D.ox + (X + 0.3) * D.s, py = D.oy - (0.5 - w + 3.2) * D.s; if (k) x.lineTo(px, py); else x.moveTo(px, py); }
+    x.stroke(); x.setLineDash([]);
+    x.fillStyle = cssv("--muted"); x.fillRect(D.ox + 0.05 * D.s, D.oy - (1.25 + 3.2) * D.s, 0.2 * D.s, 1.5 * D.s);
+    $("r1").textContent = (ratio * 100).toFixed(1) + "%";
+    m.style.color = ratio < 0.9 || ratio > 1.05 ? "var(--coral)" : "";
+    m.textContent = ratio < 0.9 ? "Too stiff. The elements are locking." : ratio > 1.05 ? "Too soft. Hourglass modes are letting it sag." : ratio < 0.95 ? "Close. The rest is the Poisson effect of a single layer." : "Within 5% of beam theory.";
+  }
+  var bs = [$("rf"), $("rr"), $("rs")];
+  $("rf").addEventListener("click", function () { rule = "full"; press(this, bs); run(); });
+  $("rr").addEventListener("click", function () { rule = "reduced"; press(this, bs); run(); });
+  $("rs").addEventListener("click", function () { rule = "selective"; press(this, bs); run(); });
+  $("nx").addEventListener("input", run); $("ny").addEventListener("input", run);
+  addEventListener("resize", run); run();
+})();
+</script>
